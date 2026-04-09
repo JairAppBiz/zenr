@@ -253,7 +253,7 @@ const ZenrLogo = ({ size = 72, dark = false }) => {
       <ellipse cx="36" cy="46" rx="14" ry="8"   fill={c.accent}/>
       <ellipse cx="36" cy="31" rx="9"  ry="7"   fill={c.s3}/>
       <ellipse cx="36" cy="18" rx="5"  ry="5"   fill={c.top} stroke={dark?"#383838":"#c8c4ba"} strokeWidth="0.8"/>
-      <text x="36" y="120" dx="4" textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize="16" fontWeight="300" fill={c.text} letterSpacing="8">zenr</text>
+      <text x="36" y="120" textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize="16" fontWeight="300" fill={c.text} letterSpacing="8">zenr</text>
     </svg>
   );
 };
