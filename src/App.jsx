@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 
 // ── SVG Icons ─────────────────────────────────────────────────────────────────
 const Icon = ({ name, size = 22, color = "currentColor", strokeWidth = 1.8 }) => {
@@ -238,109 +238,155 @@ const PRIORITY = {
   1: { label:"Low",  color:"#888",    bg:"#F4EFE8", darkBg:"#252525", dot:"#AAA" },
 };
 
-// ── localStorage helpers ───────────────────────────────────────────────────
-const ls = {
-  get: (key, fallback) => {
-    try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; }
-    catch { return fallback; }
-  },
-  set: (key, val) => { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} },
+// ── Zenr Logo ─────────────────────────────────────────────────────────────────
+const ZenrLogo = ({ size = 72, dark = false }) => {
+  const c = dark
+    ? { shadow:"#1c1c1c", s1:"#ebe7d4", s2:"#2a2a2a", accent:"#12c6ff", s3:"#ebe7d4", top:"#fff9f9", text:"#fff9f9" }
+    : { shadow:"#d8d2c6", s1:"#111", s2:"#e8e4da", accent:"#12c6ff", s3:"#111", top:"#e8e4da", text:"#111" };
+  const w = size * 0.72;
+  const h = size * 1.3;
+  return (
+    <svg width={w} height={h} viewBox="0 0 72 130" style={{display:"block"}}>
+      <ellipse cx="36" cy="92" rx="30" ry="7"   fill={c.shadow}/>
+      <ellipse cx="36" cy="81" rx="26" ry="10"  fill={c.s1}/>
+      <ellipse cx="36" cy="63" rx="20" ry="9"   fill={c.s2} stroke={dark?"#383838":"#c8c4ba"} strokeWidth="0.9"/>
+      <ellipse cx="36" cy="46" rx="14" ry="8"   fill={c.accent}/>
+      <ellipse cx="36" cy="31" rx="9"  ry="7"   fill={c.s3}/>
+      <ellipse cx="36" cy="18" rx="5"  ry="5"   fill={c.top} stroke={dark?"#383838":"#c8c4ba"} strokeWidth="0.8"/>
+      <text x="36" y="120" dx="4" textAnchor="middle" fontFamily="'DM Sans',sans-serif" fontSize="16" fontWeight="300" fill={c.text} letterSpacing="8">zenr</text>
+    </svg>
+  );
 };
 
-export default function JustGo() {
-  // ── Persisted state (survives refresh) ──────────────────────────────────
-  const [userName,   setUserName]   = useState(() => ls.get("jg_userName", ""));
-  const [persona,    setPersona]    = useState(() => ls.get("jg_persona", null));
-  const [blocker,    setBlocker]    = useState(() => ls.get("jg_blocker", null));
-  const [workStyle,  setWorkStyle]  = useState(() => ls.get("jg_workStyle", null));
-  const [listStyle,  setListStyle]  = useState(() => ls.get("jg_listStyle", null));
-  const [peakTime,   setPeakTime]   = useState(() => ls.get("jg_peakTime", null));
-  const [screen,     setScreen]     = useState(() => ls.get("jg_screen", "onboarding"));
-  const [tasks,      setTasks]      = useState(() => ls.get("jg_tasks", []));
-  const [log,        setLog]        = useState(() => ls.get("jg_log", []));
-  const [streak,     setStreak]     = useState(() => ls.get("jg_streak", {current:0,longest:0,lastDate:null}));
-  const [darkMode,   setDarkMode]   = useState(() => ls.get("jg_darkMode", false));
-  const [frictionLog,setFrictionLog]= useState(() => ls.get("jg_frictionLog", []));
-  const [profilePhoto,setProfilePhoto]=useState(()=> ls.get("jg_profilePhoto", null));
-  const [bestTime,   setBestTime]   = useState(() => ls.get("jg_bestTime", null));
-  const [customDuration,setCustomDuration]=useState(()=>ls.get("jg_customDuration", 600));
+export default function App() {
+  const [step, setStep] = useState(0);
+  const [userName, setUserName] = useState("");
+  const [persona, setPersona] = useState(null);
+  const [blocker, setBlocker] = useState(null);
+  const [workStyle, setWorkStyle] = useState(null);
+  const [listStyle, setListStyle] = useState(null);
+  const [peakTime, setPeakTime] = useState(null);
 
-  // Persist to localStorage whenever these change
-  useEffect(() => ls.set("jg_userName",    userName),    [userName]);
-  useEffect(() => ls.set("jg_persona",     persona),     [persona]);
-  useEffect(() => ls.set("jg_blocker",     blocker),     [blocker]);
-  useEffect(() => ls.set("jg_workStyle",   workStyle),   [workStyle]);
-  useEffect(() => ls.set("jg_listStyle",   listStyle),   [listStyle]);
-  useEffect(() => ls.set("jg_peakTime",    peakTime),    [peakTime]);
-  useEffect(() => ls.set("jg_screen",      screen),      [screen]);
-  useEffect(() => ls.set("jg_tasks",       tasks),       [tasks]);
-  useEffect(() => ls.set("jg_log",         log),         [log]);
-  useEffect(() => ls.set("jg_streak",      streak),      [streak]);
-  useEffect(() => ls.set("jg_darkMode",    darkMode),    [darkMode]);
-  useEffect(() => ls.set("jg_frictionLog", frictionLog), [frictionLog]);
-  useEffect(() => ls.set("jg_profilePhoto",profilePhoto),[profilePhoto]);
-  useEffect(() => ls.set("jg_bestTime",    bestTime),    [bestTime]);
-  useEffect(() => ls.set("jg_customDuration",customDuration),[customDuration]);
+  const [screen, setScreen] = useState("splash");
+  const [showSplash, setShowSplash] = useState(true);
+  const [tab, setTab] = useState("home");
+  const [tasks, setTasks] = useState([]);
+  const [newTask, setNewTask] = useState("");
+  const [todayTask, setTodayTask] = useState(null);
 
-  // ── Session-only state (resets on refresh — intentional) ─────────────────
-  const [step,           setStep]           = useState(0);
-  const [tab,            setTab]            = useState("home");
-  const [newTask,        setNewTask]        = useState("");
-  const [todayTask,      setTodayTask]      = useState(null);
-  const [spinning,       setSpinning]       = useState(false);
-  const [spinResult,     setSpinResult]     = useState(null);
-  const [seconds,        setSeconds]        = useState(120);
-  const [buddyMsg,       setBuddyMsg]       = useState("");
-  const [buddyVisible,   setBuddyVisible]   = useState(false);
-  const [streakBanner,   setStreakBanner]   = useState(false);
-  const [editingName,    setEditingName]    = useState(false);
-  const [editNameVal,    setEditNameVal]    = useState("");
-  const [draggingId,     setDraggingId]     = useState(null);
-  const [chartView,      setChartView]      = useState("week");
-  const [catView,        setCatView]        = useState("week");
-  const [historyExpanded,setHistoryExpanded]= useState(false);
-  const [microSteps,     setMicroSteps]     = useState([]);
-  const [currentStep,    setCurrentStep]    = useState(0);
-  const [generatingSteps,setGeneratingSteps]= useState(false);
-  const [challengeSeconds,setChallengeSeconds]=useState(0);
-  const [challengeRunning,setChallengeRunning]=useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [spinResult, setSpinResult] = useState(null);
+  const [seconds, setSeconds] = useState(120);
+  const [buddyMsg, setBuddyMsg] = useState("");
+  const [buddyVisible, setBuddyVisible] = useState(false);
+  const [log, setLog] = useState([]);
+  const [streak, setStreak] = useState({current:0,longest:0,lastDate:null});
+  const [streakBanner, setStreakBanner] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [editNameVal, setEditNameVal] = useState("");
+  const [draggingId, setDraggingId] = useState(null);
+  const [chartView, setChartView] = useState("week");
+  const [focusView, setFocusView] = useState("week");
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+  const [microSteps, setMicroSteps] = useState([]);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [generatingSteps, setGeneratingSteps] = useState(false);
+  const [challengeSeconds, setChallengeSeconds] = useState(0);
+  const [bestTime, setBestTime] = useState(null);
+  const [challengeRunning, setChallengeRunning] = useState(false);
   const challengeRef = useRef(null);
-  const [deadlineMinutes,setDeadlineMinutes]= useState(10);
+  const [deadlineMinutes, setDeadlineMinutes] = useState(10);
   const [deadlineActive, setDeadlineActive] = useState(false);
-  const [deadlineLeft,   setDeadlineLeft]   = useState(0);
+  const [deadlineLeft, setDeadlineLeft] = useState(0);
   const deadlineRef = useRef(null);
   const [difficulty] = useState("medium");
-  const [shieldAvailable,setShieldAvailable]= useState(true);
-  const [shieldUsed,     setShieldUsed]     = useState(false);
-  const [newTaskPriority,setNewTaskPriority]= useState(2);
-  const [suggestion,     setSuggestion]     = useState("");
+  const [shieldAvailable, setShieldAvailable] = useState(true);
+  const [shieldUsed, setShieldUsed] = useState(false);
+  const [newTaskPriority, setNewTaskPriority] = useState(2);
+  const [suggestion, setSuggestion] = useState("");
   const [suggestionSent, setSuggestionSent] = useState(false);
-  const [commitText,     setCommitText]     = useState("");
-  const [committed,      setCommitted]      = useState(false);
-  const [showFrictionLog,setShowFrictionLog]= useState(false);
+  const [commitText, setCommitText] = useState("");
+  const [committed, setCommitted] = useState(false);
+  const [showFrictionLog, setShowFrictionLog] = useState(false);
+  const [tinyWinEnabled, setTinyWinEnabled] = useState(true);
+  const [showLevelModal, setShowLevelModal] = useState(false);
+  const [profileTab, setProfileTab] = useState("profile");
+  const [catView, setCatView] = useState("all");
+  const [weeklyGoalMins, setWeeklyGoalMins] = useState(360);
+  const [editingWeeklyGoal, setEditingWeeklyGoal] = useState(false);
+  const [weeklyGoalInput, setWeeklyGoalInput] = useState("");
   const [frictionAnswer, setFrictionAnswer] = useState("");
-  const [showPhotoPicker,setShowPhotoPicker]= useState(false);
-  const [showConfetti,   setShowConfetti]   = useState(false);
+  const [frictionLog, setFrictionLog] = useState([]);
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [showPhotoPicker, setShowPhotoPicker] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
   const photoInputRef = useRef(null);
-  const [showDurationPicker,setShowDurationPicker]=useState(false);
+  const [customDuration, setCustomDuration] = useState(600);
+  const [showDurationPicker, setShowDurationPicker] = useState(false);
   const [customInputVal, setCustomInputVal] = useState("");
-  const [doneMessage,    setDoneMessage]    = useState("");
+  const [doneMessage, setDoneMessage] = useState("");
+  const [lastSessionMins, setLastSessionMins] = useState(0);
 
   const timerRef = useRef(null);
   const spinRef = useRef(null);
 
   const drag = useDragSort(tasks, setTasks);
 
+  // ── Splash screen auto-dismiss ─────────────────────────────────────────────
+  // ── localStorage persistence ───────────────────────────────────────────────
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("zenr_state");
+      if (saved) {
+        const s = JSON.parse(saved);
+        if (s.userName) setUserName(s.userName);
+        if (s.persona) setPersona(s.persona);
+        if (s.blocker) setBlocker(s.blocker);
+        if (s.workStyle) setWorkStyle(s.workStyle);
+        if (s.listStyle) setListStyle(s.listStyle);
+        if (s.peakTime) setPeakTime(s.peakTime);
+        if (s.log) setLog(s.log);
+        if (s.tasks) setTasks(s.tasks);
+        if (s.streak) setStreak(s.streak);
+        if (s.darkMode !== undefined) setDarkMode(s.darkMode);
+        if (s.frictionLog) setFrictionLog(s.frictionLog);
+        if (s.bestTime !== undefined) setBestTime(s.bestTime);
+        if (s.weeklyGoalMins) setWeeklyGoalMins(s.weeklyGoalMins);
+        if (s.tinyWinEnabled !== undefined) setTinyWinEnabled(s.tinyWinEnabled);
+        if (s.screen && s.screen !== "splash") setScreen(s.screen === "onboarding" ? "onboarding" : "main");
+      }
+    } catch(e) { console.error("Failed to load state", e); }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("zenr_state", JSON.stringify({
+        userName, persona, blocker, workStyle, listStyle, peakTime,
+        log, tasks, streak, darkMode, frictionLog, bestTime,
+        weeklyGoalMins, tinyWinEnabled,
+        screen: screen === "splash" ? "onboarding" : screen,
+      }));
+    } catch(e) {}
+  }, [userName, persona, blocker, workStyle, listStyle, peakTime, log, tasks, streak, darkMode, frictionLog, bestTime, weeklyGoalMins, tinyWinEnabled, screen]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setScreen(s => s === "splash" ? "onboarding" : s), 2200);
+    return () => clearTimeout(t);
+  }, []);
+
   const T = darkMode ? {
-    bg:"#141414",card:"#1E1E1E",border:"#2A2A2A",text:"#F0EBE0",sub:"#888",muted:"#555",
-    input:"#252525",inputBorder:"#333",btnPbg:"#F0EBE0",btnPtext:"#141414",
-    tabbar:"#1A1A1A",tabborder:"#2A2A2A",lbl:"#555",
-    pill:"#252525",pillHover:"#2E2E2E",spinBg:"#1A1A2A",
+    bg:"#0a0a0a",card:"#141414",border:"#222222",text:"#fff9f9",sub:"#888",muted:"#444",
+    input:"#1a1a1a",inputBorder:"#2a2a2a",btnPbg:"#12c6ff",btnPtext:"#000000",
+    tabbar:"#0a0a0a",tabborder:"#1e1e1e",lbl:"#444",
+    pill:"#141414",pillHover:"#1e1e1e",spinBg:"#0a0a14",
+    accent:"#12c6ff",accentText:"#000",
   } : {
-    bg:"#FAF7F2",card:"#FFFFFF",border:"#E8E0D4",text:"#1A1818",sub:"#8A827A",muted:"#C0B8B0",
-    input:"#FFFFFF",inputBorder:"#DDD5C8",btnPbg:"#1A1818",btnPtext:"#FAF7F2",
-    tabbar:"#FFFFFF",tabborder:"#E8E0D4",lbl:"#AFA8A0",
-    pill:"#FAFAF7",pillHover:"#F4EFE8",spinBg:"#F0EBF8",
+    bg:"#fff9f9",card:"#ffffff",border:"#ebe7d4",text:"#111111",sub:"#8A827A",muted:"#C0B8B0",
+    input:"#ffffff",inputBorder:"#ebe7d4",btnPbg:"#111111",btnPtext:"#fff9f9",
+    tabbar:"#ffffff",tabborder:"#ebe7d4",lbl:"#AFA8A0",
+    pill:"#fff9f9",pillHover:"#f4f0e8",spinBg:"#f0f8ff",
+    accent:"#12c6ff",accentText:"#000",
   };
 
   const buddy = msg => { setBuddyMsg(msg); setBuddyVisible(true); setTimeout(()=>setBuddyVisible(false),4500); };
@@ -393,29 +439,27 @@ export default function JustGo() {
     buddy(bMsg("start"));
     timerRef.current=setInterval(()=>{
       setSeconds(s=>{
-        if(s<=1){clearInterval(timerRef.current);completeTask();setScreen("done");return 0;}
+        if(s<=1){clearInterval(timerRef.current);completeTask(dur);setScreen("done");try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch{}return 0;}
         return s-1;
       });
     },1000);
   };
 
   const quickDone = () => {
-    completeTask();
+    completeTask(customDuration);
+    try{navigator.vibrate&&navigator.vibrate([100,50,100]);}catch{}
     setScreen("done");
   };
 
   const markDoneEarly = () => {
     clearInterval(timerRef.current);
-    completeTask();
+    const elapsed = customDuration - seconds;
+    completeTask(elapsed);
+    try{navigator.vibrate&&navigator.vibrate([100,50,100]);}catch{}
     setScreen("done");
   };
 
-  const apiHeaders = {
-    "Content-Type": "application/json",
-    "x-api-key": import.meta.env.VITE_ANTHROPIC_API_KEY || "",
-    "anthropic-version": "2023-06-01",
-    "anthropic-dangerous-direct-browser-access": "true",
-  };
+  const apiHeaders = { "Content-Type":"application/json", "anthropic-dangerous-direct-browser-access":"true" };
 
   const generateMicroSteps = async (taskText) => {
     if (!taskText) return;
@@ -429,17 +473,17 @@ export default function JustGo() {
         body:JSON.stringify({
           model:"claude-sonnet-4-20250514",
           max_tokens:200,
-          system:`You help people who fear failure start tasks by breaking them into tiny, anxiety-free micro-steps. Return ONLY a JSON array of exactly 3 strings. Each step should be so small it takes under 2 minutes and feels impossible to fail. No preamble, no markdown, just the JSON array.`,
-          messages:[{role:"user",content:`Break this task into 3 tiny micro-steps: "${taskText}"`}]
+          system:`You help people who fear failure start tasks by breaking them into 3 tiny, concrete, anxiety-free first steps. Return ONLY a JSON array of exactly 3 strings. Rules: each step must be specific to the ACTUAL task (not generic), physically doable in under 2 minutes, and feel impossible to fail. Think about what the task literally requires — a workout task needs physical actions, a reading task needs reading actions, a work task needs work actions. Never suggest steps from the wrong domain. No preamble, no markdown, just the JSON array.`,
+          messages:[{role:"user",content:`Break this task into 3 tiny concrete first steps: "${taskText}"`}]
         })
       });
       const data = await res.json();
-      const text = data.content?.[0]?.text || '["Open it up","Read the first line","Write one sentence"]';
+      const text = data.content?.[0]?.text || '["Get set up","Take the first action","Keep going for 1 min"]';
       const clean = text.replace(/```json|```/g,"").trim();
       const steps = JSON.parse(clean);
-      setMicroSteps(Array.isArray(steps)?steps.slice(0,3):["Open it up","Read the first line","Write one sentence"]);
+      setMicroSteps(Array.isArray(steps)?steps.slice(0,3):["Get set up","Take the first action","Keep going for 1 min"]);
     } catch {
-      setMicroSteps(["Open the task","Do the first thing","Keep going for 1 min"]);
+      setMicroSteps(["Get set up","Take the first action","Keep going for 1 min"]);
     }
     setGeneratingSteps(false);
   };
@@ -459,7 +503,7 @@ export default function JustGo() {
     } else {
       buddy(`${Math.floor(challengeSeconds/60)}m ${challengeSeconds%60}s. Best is ${Math.floor(bestTime/60)}m ${bestTime%60}s — you'll beat it!`);
     }
-    completeTask();
+    completeTask(challengeSeconds);
     setScreen("done");
   };
 
@@ -470,15 +514,17 @@ export default function JustGo() {
     buddy(bMsg("start"));
     deadlineRef.current = setInterval(()=>{
       setDeadlineLeft(s=>{
-        if(s<=1){ clearInterval(deadlineRef.current); setDeadlineActive(false); completeTask(); setScreen("done"); return 0; }
+        if(s<=1){ clearInterval(deadlineRef.current); setDeadlineActive(false); completeTask(secs); setScreen("done"); return 0; }
         return s-1;
       });
     },1000);
   };
 
-  const completeTask = () => {
+  const completeTask = (usedSeconds) => {
     const td=todayStr();
-    const entry={id:Date.now(),text:todayTask?.text||"Task",completedAt:td,addedAt:todayTask?.addedAt||td,category:todayTask?.category||"work",priority:todayTask?.priority||2,commitment:committed&&commitText.trim()?commitText.trim():null};
+    const focusMins = usedSeconds != null ? Math.max(0, Math.round(usedSeconds / 60)) : 0;
+    const entry={id:Date.now(),text:todayTask?.text||"Task",completedAt:td,addedAt:todayTask?.addedAt||td,category:todayTask?.category||"work",priority:todayTask?.priority||2,commitment:committed&&commitText.trim()?commitText.trim():null,focusMins};
+    setLastSessionMins(focusMins);
     setLog(prev=>[...prev,entry]);
     if(todayTask) setTasks(t=>t.filter(x=>x.id!==todayTask.id));
     setCommitted(false);
@@ -506,6 +552,48 @@ export default function JustGo() {
 
   const fmt = s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
 
+  // ── Focus time helpers ─────────────────────────────────────────────────────
+  const fmtFocus = (mins) => {
+    if (mins < 60) return { num: mins, unit: "min" };
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (m === 0) return { num: h, unit: h === 1 ? "hr" : "hrs" };
+    return { num: `${h}h ${m}m`, unit: "" };
+  };
+  const now = new Date();
+  const focusMinsForPeriod = (period) => {
+    const filtered = log.filter(x => {
+      if (period === "day") return x.completedAt === todayStr();
+      if (period === "week") { const d=new Date(now); d.setDate(d.getDate()-6); return x.completedAt>=d.toISOString().slice(0,10); }
+      if (period === "month") { const d=new Date(now); d.setDate(d.getDate()-29); return x.completedAt>=d.toISOString().slice(0,10); }
+      return true;
+    });
+    return filtered.reduce((a,x)=>a+(x.focusMins||0),0);
+  };
+  const focusDisplay = fmtFocus(focusMinsForPeriod(focusView));
+  const focusSessionCount = log.filter(x => {
+    if (focusView === "day") return x.completedAt === todayStr();
+    if (focusView === "week") { const d=new Date(now); d.setDate(d.getDate()-6); return x.completedAt>=d.toISOString().slice(0,10); }
+    if (focusView === "month") { const d=new Date(now); d.setDate(d.getDate()-29); return x.completedAt>=d.toISOString().slice(0,10); }
+    return true;
+  }).length;
+  const focusViewLabel = {day:"today",week:"this week",month:"this month",total:"all time"}[focusView];
+  const focusPctChange = (() => {
+    if (focusView === "total") return null;
+    const curr = focusMinsForPeriod(focusView);
+    const days = focusView==="day"?1:focusView==="week"?7:30;
+    const prevFiltered = log.filter(x => {
+      const d1=new Date(now); d1.setDate(d1.getDate()-(days*2));
+      const d2=new Date(now); d2.setDate(d2.getDate()-days);
+      return x.completedAt>=d1.toISOString().slice(0,10) && x.completedAt<d2.toISOString().slice(0,10);
+    });
+    const prev = prevFiltered.reduce((a,x)=>a+(x.focusMins||0),0);
+    if (prev===0) return null;
+    return Math.round(((curr-prev)/prev)*100);
+  })();
+  const hourOfDay = new Date().getHours();
+  const greetingText = hourOfDay < 12 ? "Good morning" : hourOfDay < 17 ? "Good afternoon" : "Good evening";
+
   const total=log.length;
   const catCounts=CATS.map(c=>({...c,count:log.filter(x=>x.category===c.id).length})).filter(c=>c.count>0).sort((a,b)=>b.count-a.count);
   const avgWait=log.reduce((a,x)=>a+Math.max(0,daysBetween(x.addedAt,x.completedAt)),0)/(log.length||1);
@@ -519,17 +607,72 @@ export default function JustGo() {
 
   const p3done = log.filter(x=>x.priority===3).length;
   const p1done = log.filter(x=>x.priority===1).length;
+  const p2done = log.filter(x=>x.priority===2).length;
   const p3wait = log.filter(x=>x.priority===3).reduce((a,x)=>a+Math.max(0,daysBetween(x.addedAt,x.completedAt)),0)/(log.filter(x=>x.priority===3).length||1);
+  const p2wait = log.filter(x=>x.priority===2).reduce((a,x)=>a+Math.max(0,daysBetween(x.addedAt,x.completedAt)),0)/(log.filter(x=>x.priority===2).length||1);
   const p1wait = log.filter(x=>x.priority===1).reduce((a,x)=>a+Math.max(0,daysBetween(x.addedAt,x.completedAt)),0)/(log.filter(x=>x.priority===1).length||1);
-  const tacklesHighFirst = p3wait <= p1wait;
+  const fastestPriority = p3done>0&&(p3wait<=p2wait||p2done===0)&&(p3wait<=p1wait||p1done===0)?"high":p2done>0&&(p2wait<=p3wait||p3done===0)&&(p2wait<=p1wait||p1done===0)?"medium":"low";
+  const tacklesHighFirst = fastestPriority==="high";
   const dayTotals = Array.from({length:7},(_,i)=>{
     const dayName = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][i];
+    const dayFull = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][i];
     const count = log.filter(x=>new Date(x.completedAt).getDay()===i).length;
-    return {day:dayName,count};
+    return {day:dayName,dayFull,count};
   });
-  const bestDay = dayTotals.reduce((a,b)=>b.count>a.count?b:a,{day:"—",count:0});
+  const bestDay = dayTotals.reduce((a,b)=>b.count>a.count?b:a,{day:"—",dayFull:"—",count:0});
   const keptCommitments = log.filter(x=>x.commitment).length;
+  const longestSessionMins = log.reduce((max,x)=>Math.max(max,x.focusMins||0),0);
   const priorityDist = [3,2,1].map(p=>({p,count:log.filter(x=>x.priority===p).length}));
+
+  // ── XP system ─────────────────────────────────────────────────────────────
+  const XP_LEVELS = [
+    {level:1,name:"Rookie",xp:0,badge:null},
+    {level:2,name:"Wanderer",xp:500,badge:"🌱"},
+    {level:3,name:"Apprentice",xp:1500,badge:"⚡"},
+    {level:4,name:"Warrior",xp:3000,badge:"🛡"},
+    {level:5,name:"Challenger",xp:6000,badge:"🎯"},
+    {level:6,name:"Elite",xp:10000,badge:"💎"},
+    {level:7,name:"Veteran",xp:15000,badge:"🔥"},
+    {level:8,name:"Champion",xp:22000,badge:"🏆"},
+    {level:9,name:"Legend",xp:32000,badge:"⭐"},
+    {level:10,name:"Zenr Master",xp:50000,badge:"👑"},
+  ];
+  const totalXP = log.reduce((acc,x)=> acc + 100 + (x.focusMins||0) + (streak.current*10), 0);
+  const currentLevelObj = [...XP_LEVELS].reverse().find(l=>totalXP>=l.xp) || XP_LEVELS[0];
+  const nextLevelObj = XP_LEVELS.find(l=>l.level===currentLevelObj.level+1);
+  const xpIntoLevel = totalXP - currentLevelObj.xp;
+  const xpNeeded = nextLevelObj ? nextLevelObj.xp - currentLevelObj.xp : 1;
+  const xpPct = nextLevelObj ? Math.min(100, Math.round((xpIntoLevel/xpNeeded)*100)) : 100;
+  const sessionsToNextLevel = nextLevelObj ? Math.ceil((nextLevelObj.xp - totalXP) / 150) : 0;
+
+  // ── Weekly goal & best week ────────────────────────────────────────────────
+  const thisWeekMins = focusMinsForPeriod("week");
+  const lastWeekMins = (() => {
+    const d1=new Date(now); d1.setDate(d1.getDate()-14);
+    const d2=new Date(now); d2.setDate(d2.getDate()-7);
+    return log.filter(x=>x.completedAt>=d1.toISOString().slice(0,10)&&x.completedAt<d2.toISOString().slice(0,10)).reduce((a,x)=>a+(x.focusMins||0),0);
+  })();
+  const bestWeekMins = (() => {
+    let best = 0;
+    for(let w=0; w<52; w++){
+      const wEnd = new Date(now); wEnd.setDate(now.getDate()-(w*7));
+      const wStart = new Date(wEnd); wStart.setDate(wEnd.getDate()-6);
+      const mins = log.filter(x=>x.completedAt>=wStart.toISOString().slice(0,10)&&x.completedAt<=wEnd.toISOString().slice(0,10)).reduce((a,x)=>a+(x.focusMins||0),0);
+      if(mins>best) best=mins;
+    }
+    return best;
+  })();
+  const weekGoalPct = Math.min(100, Math.round((thisWeekMins/weeklyGoalMins)*100));
+  const fmtMins = (m) => { if(m<60) return `${m}m`; const h=Math.floor(m/60); const min=m%60; return min===0?`${h}h`:`${h}h ${min}m`; };
+
+  // ── Sparkline data (last 6 weeks focus mins per week) ─────────────────────
+  const sparkWeeks = Array.from({length:7},(_,i)=>{
+    const wEnd=new Date(now); wEnd.setDate(now.getDate()-(6-i)*7);
+    const wStart=new Date(wEnd); wStart.setDate(wEnd.getDate()-6);
+    return log.filter(x=>x.completedAt>=wStart.toISOString().slice(0,10)&&x.completedAt<=wEnd.toISOString().slice(0,10)).reduce((a,x)=>a+(x.focusMins||0),0);
+  });
+  const sparkMax = Math.max(...sparkWeeks, 1);
+  const sparkPoints = sparkWeeks.map((v,i)=>`${(i/6)*186},${44-Math.round((v/sparkMax)*40)}`).join(" ");
   const card = (extra={}) => ({background:T.card,borderRadius:22,padding:20,border:`1.5px solid ${T.border}`,...extra});
   const lbl = {fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",marginBottom:12};
   const btnP = (extra={}) => ({background:T.btnPbg,color:T.btnPtext,border:"none",borderRadius:100,padding:"12px 26px",fontFamily:"'DM Sans',sans-serif",fontWeight:700,fontSize:14,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:8,transition:"transform .15s",...extra});
@@ -570,7 +713,7 @@ export default function JustGo() {
         data-sortrow={idx}
         draggable
         className={`tpill${draggingId===t.id?" dragging":""}`}
-        style={{borderColor:isSelected?"#FF6B35":undefined,boxShadow:isSelected?`0 0 0 2px #FF6B3522`:undefined,background:isSelected?(darkMode?"#2A1A10":"#FFF5F0"):T.pill,cursor:"pointer",borderLeft:`3px solid ${pr.color}`}}
+        style={{background:isSelected?(darkMode?"#001a2a":"#edfaff"):undefined,cursor:"pointer",borderLeft:`3px solid ${pr.color}`,paddingLeft:8}}
         onClick={()=>onSelect ? onSelect(t) : setTodayTask(isSelected?null:t)}
         onDragStart={e=>{drag.onDragStart(e,idx);setDraggingId(t.id);}}
         onDragEnter={()=>drag.onDragEnter(idx)}
@@ -582,12 +725,12 @@ export default function JustGo() {
       >
         <div style={{flexShrink:0}}>
           {isSelected
-            ? <div style={{width:20,height:20,borderRadius:"50%",background:"#FF6B35",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="check" size={11} color="white" strokeWidth={3}/></div>
+            ? <div style={{width:20,height:20,borderRadius:"50%",background:"#12c6ff",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="check" size={11} color="#000" strokeWidth={3}/></div>
             : <div style={{opacity:.45}}><CatIcon id={t.category} size={14} color={T.text}/></div>
           }
         </div>
         <div style={{overflow:"hidden",flex:1}}>
-          <div style={{fontSize:13,fontWeight:isSelected?700:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:isSelected?"#FF6B35":T.text}}>{t.text}</div>
+          <div style={{fontSize:13,fontWeight:isSelected?700:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:isSelected?"#12c6ff":T.text}}>{t.text}</div>
           <div style={{display:"flex",alignItems:"center",gap:6,marginTop:1}}>
             <span className="p-badge" style={{background:darkMode?pr.darkBg:pr.bg,color:pr.color}}>{pr.label}</span>
             {age>0&&<span style={{fontSize:10,color:age>4?"#D46060":T.muted}}>{age}d ago{age>4?" ⚠":""}</span>}
@@ -601,7 +744,7 @@ export default function JustGo() {
           }}>
             <div style={{width:8,height:8,borderRadius:"50%",background:pr.color}}/>
           </button>
-          {isSelected&&<span style={{fontSize:9,color:"#FF6B35",fontWeight:800,letterSpacing:.5}}>ON</span>}
+          {isSelected&&<span style={{fontSize:9,color:"#12c6ff",fontWeight:800,letterSpacing:.5}}>ON</span>}
           <button className="task-select-btn" style={{opacity:.35}} onClick={()=>{setTasks(tasks.filter(x=>x.id!==t.id));if(todayTask?.id===t.id)setTodayTask(null);}}>
             <Icon name="x" size={13} color={T.sub}/>
           </button>
@@ -669,7 +812,7 @@ export default function JustGo() {
   return (
     <div style={{minHeight:"100vh",background:T.bg,fontFamily:"'DM Sans',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",padding:"0 0 72px",position:"relative",overflowX:"hidden",transition:"background .3s"}}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&family=Nunito:wght@700;800&family=Bebas+Neue&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@200;300;400;500;600;700&family=Syne:wght@700;800&family=Nunito:wght@700;800&family=Bebas+Neue&display=swap');
         *{box-sizing:border-box;margin:0;padding:0;}
         .fade-up{animation:fu .38s ease forwards;}
         .pop-in{animation:pi .42s cubic-bezier(.34,1.56,.64,1) forwards;}
@@ -679,18 +822,20 @@ export default function JustGo() {
         @keyframes jig{from{transform:translateX(-4px) rotate(-1deg)}to{transform:translateX(4px) rotate(1deg)}}
         .bar{border-radius:4px 4px 0 0;transition:height .7s cubic-bezier(.34,1.56,.64,1);}
         ::-webkit-scrollbar{width:0;}
-        .opt-card{border:1.5px solid ${T.border};border-radius:16px;padding:14px 16px;cursor:pointer;background:${T.card};transition:border-color .2s,transform .15s;display:flex;align-items:center;gap:12px;}
-        .opt-card:hover{border-color:${T.text};transform:translateY(-1px);}
-        .opt-card.sel{border-color:${T.text};background:${darkMode?"#252525":"#F0EBE0"};}
+        .opt-card{border:1.5px solid ${T.border};border-radius:14px;padding:14px 18px;cursor:pointer;background:${T.card};transition:border-color .15s,background .15s;display:flex;align-items:center;gap:12px;}
+        .opt-card:hover{border-color:${T.text};}
+        .opt-card.sel{border-color:${T.text};background:${darkMode?"#1a1a1a":"#f4f0e8"};}
+        .opt-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid ${T.muted};flex-shrink:0;transition:background .15s,border-color .15s;}
         input{border:1.5px solid ${T.inputBorder};border-radius:100px;padding:11px 18px;font-family:'DM Sans',sans-serif;font-size:14px;background:${T.input};color:${T.text};outline:none;transition:border-color .2s;width:100%;}
         input:focus{border-color:${T.text};}
         ::placeholder{color:${T.muted};}
         .tabbtn{flex:1;padding:13px 0 11px;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;color:${T.muted};transition:color .2s;letter-spacing:.5px;text-transform:uppercase;}
         .tabbtn.on{color:${T.text};}
-        .tpill{background:${T.pill};border:1.5px solid ${T.border};border-radius:14px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:border-color .15s,box-shadow .15s;}
-        .tpill:hover{border-color:${T.sub};}
-        .tpill.dragging{opacity:.4;border-style:dashed;}
-        .tpill.dragover{border-color:${T.text};box-shadow:0 0 0 2px ${T.text}22;}
+        .tpill{background:transparent;border:none;border-bottom:1px solid ${T.border};border-radius:0;padding:11px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:none;}
+        .tpill:hover{background:${darkMode?"#1a1a1a":"#f9f6f0"};}
+        .tpill:last-child{border-bottom:none;}
+        .tpill.dragging{opacity:.4;}
+        .tpill.dragover{background:${darkMode?"#222":"#f0ece4"};}
         .p-badge{border-radius:6px;padding:2px 7px;font-size:10px;font-weight:800;letter-spacing:.5px;display:inline-flex;align-items:center;gap:3px;}
         .p-btn{border:none;border-radius:8px;padding:5px 10px;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:800;cursor:pointer;transition:opacity .15s,transform .1s;letter-spacing:.3px;}
         .p-btn:hover{transform:scale(1.05);}
@@ -700,15 +845,36 @@ export default function JustGo() {
         @keyframes confetti-fall{0%{transform:translateY(0) rotate(0deg);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
         @keyframes strikethrough{from{width:0}to{width:100%}}
         .strike{position:relative;display:inline-block;}
-        .strike::after{content:'';position:absolute;left:0;top:50%;height:3px;background:#4CAF50;border-radius:2px;animation:strikethrough .5s ease forwards;animation-delay:.2s;width:0;}
+        .strike::after{content:'';position:absolute;left:0;top:50%;height:3px;background:#12c6ff;border-radius:2px;animation:strikethrough .5s ease forwards;animation-delay:.2s;width:0;}
         .toggle{width:44px;height:24px;border-radius:100px;border:none;cursor:pointer;position:relative;transition:background .3s;flex-shrink:0;}
         .toggle-thumb{width:18px;height:18px;border-radius:50%;background:white;position:absolute;top:3px;transition:left .3s;}
         .task-select-btn{background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;display:flex;align-items:center;transition:background .15s;}
-        .task-select-btn:hover{background:${darkMode?"#333":"#F0EBE0"};}
+        .task-select-btn:hover{background:${darkMode?"#1e1e1e":"#f4f0e8"};}
+        .splash-logo{animation:splash-in .9s cubic-bezier(.34,1.56,.64,1) forwards;}
+        .splash-text{animation:splash-text 1s ease forwards;animation-delay:.3s;opacity:0;}
+        .splash-fade{animation:splash-out .6s ease forwards;}
+        @keyframes splash-in{from{opacity:0;transform:translateY(20px) scale(0.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @keyframes splash-text{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes splash-out{from{opacity:1}to{opacity:0}}
       `}</style>
 
-      <div style={{position:"fixed",top:20,left:"50%",transform:`translateX(-50%) translateY(${streakBanner?"0":"-90px"})`,opacity:streakBanner?1:0,transition:"transform .5s cubic-bezier(.34,1.56,.64,1),opacity .3s",background:"#FF6B35",color:"white",padding:"10px 22px",borderRadius:100,fontWeight:700,fontSize:13,zIndex:300,whiteSpace:"nowrap",pointerEvents:"none",display:"flex",alignItems:"center",gap:7}}>
-        <Icon name="fire" size={15} color="white" strokeWidth={2}/>{streak.current} day streak!
+      {/* ── SPLASH SCREEN ── */}
+      {showSplash&&(
+        <div
+          className={screen!=="splash"?"splash-fade":""}
+          onAnimationEnd={()=>{ if(screen!=="splash") setShowSplash(false); }}
+          style={{position:"fixed",inset:0,background:"#fff9f9",zIndex:1000,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:0}}>
+          <div className="splash-logo">
+            <ZenrLogo size={100} dark={false}/>
+          </div>
+          <div className="splash-text" style={{fontSize:11,color:"#C0B8B0",fontWeight:600,letterSpacing:2,textTransform:"uppercase",marginTop:8}}>
+            stop thinking. start doing.
+          </div>
+        </div>
+      )}
+
+      <div style={{position:"fixed",top:20,left:"50%",transform:`translateX(-50%) translateY(${streakBanner?"0":"-90px"})`,opacity:streakBanner?1:0,transition:"transform .5s cubic-bezier(.34,1.56,.64,1),opacity .3s",background:"#12c6ff",color:"#000",padding:"10px 22px",borderRadius:100,fontWeight:700,fontSize:13,zIndex:300,whiteSpace:"nowrap",pointerEvents:"none",display:"flex",alignItems:"center",gap:7}}>
+        <Icon name="fire" size={15} color="#000" strokeWidth={2}/>{streak.current} day streak!
       </div>
 
       <div style={{position:"fixed",bottom:82,left:"50%",transform:`translateX(-50%) translateY(${buddyVisible&&screen!=="done"?"0":"90px"})`,opacity:buddyVisible&&screen!=="done"?1:0,transition:"transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s",background:T.text,color:T.bg,padding:"11px 18px",borderRadius:16,fontSize:13,fontWeight:500,maxWidth:300,textAlign:"center",zIndex:200,pointerEvents:"none",whiteSpace:"nowrap"}}>
@@ -735,10 +901,9 @@ export default function JustGo() {
 
             {step===0&&(
               <div style={{textAlign:"center",paddingTop:20}}>
-                <div style={{width:64,height:64,background:T.text,borderRadius:20,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}>
-                  <Icon name="zap" size={32} color={T.bg} strokeWidth={2}/>
+                <div style={{display:"flex",justifyContent:"center",marginBottom:18}}>
+                  <ZenrLogo size={80} dark={darkMode}/>
                 </div>
-                <h1 style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:72,fontWeight:400,color:T.text,lineHeight:1,marginBottom:10,letterSpacing:2}}>Just Go.</h1>
                 <p style={{color:T.sub,fontSize:15,lineHeight:1.7,marginBottom:32}}>Stop thinking. Start doing.<br/>Let's get to know you first.</p>
                 <div style={{...card(),textAlign:"left",marginBottom:16}}>
                   <div style={lbl}>What should we call you?</div>
@@ -757,19 +922,18 @@ export default function JustGo() {
               {s:4,q:"What does your task list look like?",sub:"This shapes how we show your tasks.",opts:LIST_STYLES,val:listStyle,set:v=>{setListStyle(v);setStep(5);}},
             ].map(({s,q,sub,opts,val,set})=>step===s&&(
               <div key={s}>
-                <div style={{marginBottom:22}}>
-                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:24,fontWeight:800,color:T.text,lineHeight:1.2,marginBottom:6}}>{q}</div>
-                  <div style={{fontSize:13,color:T.sub}}>{sub}</div>
+                <div style={{marginBottom:28}}>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:26,fontWeight:800,color:T.text,lineHeight:1.25,marginBottom:6,paddingBottom:2}}>{q}</div>
+                  <div style={{fontSize:13,color:T.muted}}>{sub}</div>
                 </div>
-                <div style={{display:"flex",flexDirection:"column",gap:10}}>
+                <div style={{display:"flex",flexDirection:"column",gap:8}}>
                   {opts.map(o=>(
                     <div key={o.id} className={`opt-card${val===o.id?" sel":""}`} onClick={()=>set(o.id)}>
-                      {s===1?<PersonaFace id={o.id} size={44}/>:<div style={{width:44,height:44,borderRadius:14,background:darkMode?"#2A2A2A":"#F4EFE8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon name={o.icon} size={22} color={T.text}/></div>}
+                      <div className="opt-dot" style={{borderColor:val===o.id?T.text:T.muted,background:val===o.id?"#12c6ff":"transparent"}}/>
                       <div style={{flex:1}}>
-                        <div style={{fontWeight:700,fontSize:15,color:T.text}}>{o.label}</div>
-                        <div style={{fontSize:12,color:T.sub,marginTop:2}}>{o.desc}</div>
+                        <div style={{fontWeight:700,fontSize:15,color:T.text,marginBottom:1}}>{o.label}</div>
+                        <div style={{fontSize:12,color:T.muted}}>{o.desc}</div>
                       </div>
-                      <Icon name="arrow" size={16} color={T.muted}/>
                     </div>
                   ))}
                 </div>
@@ -778,20 +942,15 @@ export default function JustGo() {
 
             {step===5&&(
               <div>
-                <div style={{marginBottom:22}}>
-                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:24,fontWeight:800,color:T.text,lineHeight:1.2,marginBottom:6}}>When are you most productive?</div>
-                  <div style={{fontSize:13,color:T.sub}}>We'll time buddy check-ins around your peak.</div>
+                <div style={{marginBottom:28}}>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:26,fontWeight:800,color:T.text,lineHeight:1.25,marginBottom:6}}>When are you most productive?</div>
+                  <div style={{fontSize:13,color:T.muted}}>We'll time buddy check-ins around your peak.</div>
                 </div>
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
                   {PEAK_TIMES.map(t=>(
-                    <div key={t.id} className={`opt-card${peakTime===t.id?" sel":""}`} style={{flexDirection:"column",alignItems:"flex-start",gap:8}} onClick={()=>{setPeakTime(t.id);setStep(6);}}>
-                      <div style={{width:40,height:40,borderRadius:12,background:darkMode?"#2A2A2A":"#F4EFE8",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                        <Icon name={t.icon} size={20} color={T.text}/>
-                      </div>
-                      <div>
-                        <div style={{fontWeight:700,fontSize:14,color:T.text}}>{t.label}</div>
-                        <div style={{fontSize:11,color:T.sub,marginTop:2}}>{t.sub}</div>
-                      </div>
+                    <div key={t.id} className={`opt-card${peakTime===t.id?" sel":""}`} style={{flexDirection:"column",alignItems:"flex-start",gap:6,padding:"16px 18px"}} onClick={()=>{setPeakTime(t.id);setStep(6);}}>
+                      <div style={{fontWeight:700,fontSize:15,color:T.text}}>{t.label}</div>
+                      <div style={{fontSize:11,color:T.muted}}>{t.sub}</div>
                     </div>
                   ))}
                 </div>
@@ -800,12 +959,12 @@ export default function JustGo() {
 
             {step===6&&(
               <div style={{textAlign:"center",paddingTop:12}}>
-                <div style={{width:72,height:72,background:T.text,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}>
-                  <PersonaFace id={persona?.id} size={52}/>
+                <div style={{display:"flex",justifyContent:"center",margin:"0 auto 18px"}}>
+                  <ZenrLogo size={64} dark={darkMode}/>
                 </div>
                 <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:42,fontWeight:400,color:T.text,marginBottom:8,letterSpacing:1}}>You're all set, {userName}!</div>
                 <div style={{fontSize:14,color:T.sub,lineHeight:1.75,marginBottom:24}}>
-                  We've customized Just Go for <b style={{color:T.text}}>{persona?.label}</b><br/>who {blocker==="fear"?"fears failing":blocker==="perfectionism"?"needs things perfect":blocker==="overwhelm"?"gets overwhelmed":"gets bored easily"}.
+                  We've customized Zenr for <b style={{color:T.text}}>{persona?.label}</b><br/>who {blocker==="fear"?"fears failing":blocker==="perfectionism"?"needs things perfect":blocker==="overwhelm"?"gets overwhelmed":"gets bored easily"}.
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",marginBottom:28}}>
                   {[WORK_STYLES.find(w=>w.id===workStyle),LIST_STYLES.find(l=>l.id===listStyle),PEAK_TIMES.find(t=>t.id===peakTime)].filter(Boolean).map((x,i)=>(
@@ -815,7 +974,7 @@ export default function JustGo() {
                   ))}
                 </div>
                 <button style={btnP({width:"100%",justifyContent:"center",padding:"15px",fontSize:16})} onClick={finishOnboarding}>
-                  <Icon name="zap" size={18} color={T.btnPtext} strokeWidth={2}/> Let's Just Go
+                  <Icon name="zap" size={18} color={T.btnPtext} strokeWidth={2}/> Let's Zenr
                 </button>
               </div>
             )}
@@ -824,673 +983,933 @@ export default function JustGo() {
 
         {screen==="main"&&tab==="home"&&(
           <div className="fade-up">
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:18}}>
+
+            {/* Shared header */}
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:20}}>
               <div>
-                <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:38,fontWeight:400,color:T.text,lineHeight:1,letterSpacing:1}}>Just Go.</div>
-                <div style={{fontSize:12,color:T.sub,marginTop:4,display:"flex",alignItems:"center",gap:5}}>
-                  {profilePhoto
-                    ? <img src={profilePhoto} alt="" style={{width:16,height:16,borderRadius:"50%",objectFit:"cover"}}/>
-                    : <PersonaFace id={persona?.id} size={16}/>
-                  } {userName||persona?.label}
-                </div>
+                <div style={{fontSize:12,color:T.sub,fontWeight:500,marginBottom:2}}>{greetingText} 👋</div>
+                <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:32,fontWeight:400,color:T.text,letterSpacing:1,lineHeight:1}}>{userName}</div>
               </div>
-              <div style={{display:"flex",alignItems:"center",gap:8}}>
-                {streak.current>0&&(
-                  <div style={{background:"#FF6B35",color:"white",borderRadius:100,padding:"6px 12px",fontSize:12,fontWeight:700,display:"flex",alignItems:"center",gap:5}}>
-                    <Icon name="fire" size={13} color="white" strokeWidth={2}/> {streak.current}d
-                    {shieldAvailable&&!shieldUsed&&<span style={{marginLeft:3}}>🛡</span>}
-                  </div>
-                )}
+              <div style={{background:"#12c6ff",color:"#000",borderRadius:100,padding:"6px 12px",fontSize:12,fontWeight:700,display:"flex",alignItems:"center",gap:5,flexShrink:0}}>
+                <Icon name="fire" size={13} color="#000" strokeWidth={2}/> {streak.current}d
+                {shieldAvailable&&!shieldUsed&&<span style={{marginLeft:3}}>🛡</span>}
               </div>
             </div>
 
-            {blocker==="fear"&&(
+            {/* OVERTHINKER (fear) */}
+            {persona?.id==="overthinker"&&(
               <>
-                <div style={{...card({marginBottom:14}),background:darkMode?"#1A2818":"#EFF8EC",border:`1.5px solid ${darkMode?"#2A4228":"#B8DFB0"}`}}>
-                  <div style={{fontSize:11,fontWeight:700,letterSpacing:1.5,color:darkMode?"#7AAA70":"#4A8A40",textTransform:"uppercase",marginBottom:6}}>Tiny Win Mode</div>
-                  <div style={{fontSize:14,color:darkMode?"#A8D4A0":"#3A6A34",lineHeight:1.65}}>
-                    No judgment here, {userName}. We break every task into 3 tiny steps so small you literally cannot fail.
+                <div style={card({marginBottom:16})}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",marginBottom:8}}>Focus This Week</div>
+                  <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:38,fontWeight:900,color:T.text,lineHeight:1}}>{fmtMins(thisWeekMins)}</div>
+                    {focusPctChange!==null&&(
+                      <div style={{background:focusPctChange>=0?(darkMode?"#0d2a0d":"#e8f8e8"):(darkMode?"#2a0d0d":"#fde8e8"),borderRadius:20,padding:"4px 9px"}}>
+                        <span style={{fontSize:11,fontWeight:700,color:focusPctChange>=0?"#2a7a2a":"#c0392b"}}>{focusPctChange>=0?"↑":"↓"} {Math.abs(focusPctChange)}%</span>
+                      </div>
+                    )}
+                  </div>
+                  <svg width="100%" height="44" viewBox="0 0 186 44" preserveAspectRatio="none" style={{marginBottom:4}}>
+                    <polyline points={sparkPoints} fill="none" stroke="#12c6ff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    <circle cx="186" cy={44-Math.round((sparkWeeks[6]/sparkMax)*40)} r="3" fill="#12c6ff"/>
+                  </svg>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
+                    <span style={{fontSize:8,color:T.muted}}>6 weeks ago</span>
+                    <span style={{fontSize:8,color:T.muted}}>today</span>
+                  </div>
+                  <div style={{borderTop:`1px solid ${T.border}`,paddingTop:10,fontSize:11,color:T.sub,lineHeight:1.6,fontStyle:"italic"}}>
+                    {focusPctChange===null?"Log your first session to start tracking growth.":focusPctChange>=0?`Up ${focusPctChange}% vs last week.`:`Down ${Math.abs(focusPctChange)}% vs last week. Time to change that.`}
                   </div>
                 </div>
-
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16,borderLeft:"3px solid #4CAF50",paddingLeft:12}}>
+                  <div>
+                    <div style={{fontSize:10,fontWeight:700,letterSpacing:1.5,color:"#4CAF50",textTransform:"uppercase",marginBottom:2}}>Tiny Win Mode</div>
+                    <div style={{fontSize:12,color:T.sub,lineHeight:1.5}}>{tinyWinEnabled?"Break tasks into 3 tiny steps.":"Tap a task to start directly."}</div>
+                  </div>
+                  <button
+                    onClick={()=>{setTinyWinEnabled(v=>!v);setMicroSteps([]);setCurrentStep(0);setTodayTask(null);}}
+                    style={{width:40,height:22,borderRadius:100,border:"none",cursor:"pointer",position:"relative",flexShrink:0,background:tinyWinEnabled?"#4CAF50":(darkMode?"#333":"#ddd"),transition:"background .25s",marginLeft:12}}>
+                    <div style={{width:16,height:16,borderRadius:"50%",background:"white",position:"absolute",top:3,left:tinyWinEnabled?"21px":"3px",transition:"left .25s"}}/>
+                  </button>
+                </div>
+                <div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:8}}>Tasks</div>
+                {addTaskJSX("Add a task...")}
                 {!todayTask?(
-                  <div style={card({marginBottom:14})}>
-                    <div style={lbl}>Pick a task to start</div>
-                    {addTaskJSX("Or add a new task…")}
-                    <div style={{display:"flex",flexDirection:"column",gap:7}}>
-                      {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center"}}>Add a task above to begin</div>}
-                      {sortedTasks.map((t,idx)=>taskPillJSX(t,idx,(t)=>{setTodayTask(t);generateMicroSteps(t.text);}))}
-                    </div>
+                  <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                    {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center",padding:"16px 0"}}>Add a task above to begin</div>}
+                    {tinyWinEnabled
+                      ? sortedTasks.map((t,idx)=>taskPillJSX(t,idx,(t)=>{setTodayTask(t);generateMicroSteps(t.text);}))
+                      : sortedTasks.map((t,idx)=>taskPillJSX(t,idx))
+                    }
                   </div>
                 ):(
+                  !tinyWinEnabled?(
+                    <div style={card({marginBottom:14,textAlign:"center",padding:24})}>
+                      <div style={{fontSize:10,color:T.lbl,fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:8}}>Ready to go</div>
+                      <div style={{fontFamily:"'Nunito',sans-serif",fontSize:20,fontWeight:800,color:T.text,lineHeight:1.3,marginBottom:16}}>{todayTask.text}</div>
+                      {durationPickerJSX()}
+                      {commitmentJSX()}
+                      <button style={btnP({width:"100%",justifyContent:"center",marginTop:12})} onClick={startTimer}>
+                        <Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Start Focus Session
+                      </button>
+                      <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}>
+                        <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done
+                      </button>
+                      <button onClick={()=>setTodayTask(null)} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:10,display:"block",width:"100%"}}>← back</button>
+                    </div>
+                  ):(
                   <div style={card({marginBottom:14})}>
                     <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:16}}>
                       <div style={{flex:1}}>
-                        <div style={{fontSize:10,color:darkMode?"#7AAA70":"#4A8A40",fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:4}}>Breaking down</div>
+                        <div style={{fontSize:10,color:"#4CAF50",fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:4}}>Breaking down</div>
                         <div style={{fontSize:16,fontWeight:700,color:T.text,lineHeight:1.3}}>{todayTask.text}</div>
                       </div>
-                      <button onClick={()=>{setTodayTask(null);setMicroSteps([]);setCurrentStep(0);}} style={{background:"none",border:"none",cursor:"pointer",opacity:.4,flexShrink:0,marginLeft:8}}>
-                        <Icon name="x" size={16} color={T.sub}/>
-                      </button>
+                      <button onClick={()=>{setTodayTask(null);setMicroSteps([]);setCurrentStep(0);}} style={{background:"none",border:"none",cursor:"pointer",opacity:.4,flexShrink:0,marginLeft:8}}><Icon name="x" size={16} color={T.sub}/></button>
                     </div>
-
                     {generatingSteps?(
                       <div style={{textAlign:"center",padding:"24px 0"}}>
                         <div style={{fontSize:22,marginBottom:8}}>✨</div>
-                        <div style={{fontSize:14,color:T.sub,fontWeight:600}}>Making it tiny…</div>
+                        <div style={{fontSize:14,color:T.sub,fontWeight:600}}>Making it tiny...</div>
                         <div style={{fontSize:12,color:T.muted,marginTop:4}}>Each step takes under 2 minutes</div>
                       </div>
                     ):microSteps.length>0?(
                       <>
-                        <div style={{fontSize:12,color:T.sub,marginBottom:14,lineHeight:1.6}}>
-                          Check off each step as you go. You only need to focus on the one in front of you.
-                        </div>
+                        <div style={{fontSize:12,color:T.sub,marginBottom:14,lineHeight:1.6}}>Check off each step. Focus only on the one in front of you.</div>
                         <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
                           {microSteps.map((stepText,i)=>{
-                            const done = i < currentStep;
-                            const active = i === currentStep;
-                            return (
-                              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 14px",borderRadius:14,
-                                background: done?(darkMode?"#1A2818":"#EFF8EC") : active?(darkMode?"#252525":T.card) : (darkMode?"#1E1E1E":"#F8F4EE"),
-                                border:`1.5px solid ${done?(darkMode?"#2A4228":"#B8DFB0") : active?T.text : (darkMode?"#2A2A2A":T.border)}`,
-                                opacity: i > currentStep ? .45 : 1, transition:"opacity .3s"
-                              }}>
-                                <div
-                                  style={{width:26,height:26,borderRadius:"50%",flexShrink:0,cursor:active?"pointer":"default",
-                                    background:done?"#4CAF50":active?"transparent":(darkMode?"#2A2A2A":"#EAE4DA"),
-                                    border:`2px solid ${done?"#4CAF50":active?T.text:(darkMode?"#3A3A3A":"#C8C0B8")}`,
-                                    display:"flex",alignItems:"center",justifyContent:"center",transition:"all .2s"}}
-                                  onClick={()=>{
-                                    if(!active) return;
-                                    if(i < microSteps.length-1){
-                                      setCurrentStep(s=>s+1);
-                                      buddy(i===0?"First step done — you started! That's the hardest part.":"Keep going, almost there!");
-                                    }
-                                  }}
-                                >
-                                  {done && <Icon name="check" size={13} color="white" strokeWidth={3}/>}
-                                  {active && <div style={{width:10,height:10,borderRadius:"50%",background:T.text}}/>}
+                            const done=i<currentStep; const active=i===currentStep;
+                            return(
+                              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 14px",borderRadius:14,background:done?(darkMode?"#1A2818":"#EFF8EC"):active?(darkMode?"#252525":T.card):(darkMode?"#1E1E1E":"#F8F4EE"),border:`1.5px solid ${done?(darkMode?"#2A4228":"#B8DFB0"):active?T.text:(darkMode?"#2A2A2A":T.border)}`,opacity:i>currentStep?.45:1,transition:"opacity .3s"}}>
+                                <div style={{width:26,height:26,borderRadius:"50%",flexShrink:0,cursor:active?"pointer":"default",background:done?"#4CAF50":active?"transparent":(darkMode?"#2A2A2A":"#EAE4DA"),border:`2px solid ${done?"#4CAF50":active?T.text:(darkMode?"#3A3A3A":"#C8C0B8")}`,display:"flex",alignItems:"center",justifyContent:"center",transition:"all .2s"}}
+                                  onClick={()=>{if(!active)return;if(i<microSteps.length-1){setCurrentStep(s=>s+1);buddy(i===0?"First step done. That's the hardest part.":"Keep going, almost there!");}}}>
+                                  {done&&<Icon name="check" size={13} color="white" strokeWidth={3}/>}
+                                  {active&&<div style={{width:10,height:10,borderRadius:"50%",background:T.text}}/>}
                                 </div>
                                 <div style={{flex:1}}>
-                                  {active && <div style={{fontSize:10,fontWeight:700,color:T.sub,letterSpacing:1,textTransform:"uppercase",marginBottom:2}}>Current step</div>}
+                                  {active&&<div style={{fontSize:10,fontWeight:700,color:T.sub,letterSpacing:1,textTransform:"uppercase",marginBottom:2}}>Current step</div>}
                                   <div style={{fontSize:14,fontWeight:active?600:400,color:done?T.sub:T.text,lineHeight:1.45,textDecoration:done?"line-through":"none"}}>{stepText}</div>
                                 </div>
                               </div>
                             );
                           })}
                         </div>
-                        {currentStep === microSteps.length - 1 ? (
-                          <>
-                            <div style={{fontSize:12,color:T.sub,marginBottom:10,lineHeight:1.6,textAlign:"center"}}>
-                              Last step — set your focus time and go.
-                            </div>
-                            {durationPickerJSX()}
-                            {commitmentJSX()}
-                            <button style={btnP({width:"100%",justifyContent:"center",marginTop:12})} onClick={()=>{
-                              startTimer();
-                              setMicroSteps([]);
-                              setCurrentStep(0);
-                            }}>
-                              <Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Start & Complete
-                            </button>
-                            <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={()=>{setMicroSteps([]);setCurrentStep(0);quickDone();}}>
-                              <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done — mark complete
-                            </button>
+                        {currentStep===microSteps.length-1?(
+                          <>{durationPickerJSX()}{commitmentJSX()}
+                            <button style={btnP({width:"100%",justifyContent:"center",marginTop:12})} onClick={()=>{startTimer();setMicroSteps([]);setCurrentStep(0);}}><Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Start & Complete</button>
+                            <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={()=>{setMicroSteps([]);setCurrentStep(0);quickDone();}}><Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done</button>
                           </>
-                        ) : currentStep < microSteps.length - 1 ? (
-                          <div style={{fontSize:12,color:T.muted,textAlign:"center",padding:"4px 0"}}>
-                            Tap the circle to check off the current step
-                          </div>
-                        ) : null}
+                        ):<div style={{fontSize:12,color:T.muted,textAlign:"center",padding:"4px 0"}}>Tap the circle to check off the current step</div>}
                       </>
                     ):(
-                      <button style={btnP({width:"100%",justifyContent:"center"})} onClick={()=>generateMicroSteps(todayTask.text)}>
-                        ✨ Break into tiny steps
-                      </button>
+                      <button style={btnP({width:"100%",justifyContent:"center"})} onClick={()=>generateMicroSteps(todayTask.text)}>Break into tiny steps</button>
                     )}
                   </div>
+                  )
                 )}
               </>
             )}
 
-            {blocker==="overwhelm"&&(
+            {/* PERFECTIONIST (perfectionism) */}
+            {persona?.id==="perfectionist"&&(
               <>
-                <div style={{...card({marginBottom:14}),background:darkMode?"#141E2A":"#EBF4FF",border:`1.5px solid ${darkMode?"#1E3050":"#B0CFEF"}`}}>
-                  <div style={{fontSize:11,fontWeight:700,letterSpacing:1.5,color:darkMode?"#70A0D4":"#3A70A0",textTransform:"uppercase",marginBottom:6}}>Just One Mode</div>
-                  <div style={{fontSize:14,color:darkMode?"#A0C0E0":"#2A5A80",lineHeight:1.65}}>
-                    One task at a time, {userName}. The rest don't exist right now. Focus is your superpower.
-                  </div>
-                </div>
-
-                {todayTask?(
-                  <div style={{...card({marginBottom:14}),textAlign:"center",padding:28}}>
-                    <div style={{fontSize:13,color:T.sub,marginBottom:8,letterSpacing:1,textTransform:"uppercase",fontWeight:700}}>Your Only Task Right Now</div>
-                    <div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:800,color:T.text,lineHeight:1.3,marginBottom:8}}>{todayTask.text}</div>
-                    <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,marginBottom:20}}>
-                      <span style={{background:darkMode?"#252525":"#F4EFE8",borderRadius:100,padding:"4px 12px",fontSize:11,fontWeight:700,display:"inline-flex",alignItems:"center",gap:5,color:T.sub}}>
-                        <CatIcon id={todayTask.category} size={12} color={T.sub}/>{CATS.find(c=>c.id===todayTask.category)?.label}
-                      </span>
-                      <span className="p-badge" style={{background:darkMode?PRIORITY[todayTask.priority||2].darkBg:PRIORITY[todayTask.priority||2].bg,color:PRIORITY[todayTask.priority||2].color}}>
-                        P{todayTask.priority||2}
-                      </span>
-                    </div>
-                    {durationPickerJSX()}
-                    <button style={btnP({width:"100%",justifyContent:"center"})} onClick={startTimer}>
-                      <Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Start Focus Sprint
-                    </button>
-                    <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}>
-                      <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done — mark complete
-                    </button>
-                    {commitmentJSX()}
-                    <button onClick={()=>setTodayTask(null)} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:12,display:"block",width:"100%"}}>← show my tasks</button>
-                  </div>
-                ):(
-                  <div style={card({marginBottom:14})}>
-                    <div style={lbl}>Pick your ONE thing</div>
-                    {addTaskJSX()}
-                    {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center"}}>Add a task to begin</div>}
-                    <div style={{display:"flex",flexDirection:"column",gap:7}}>
-                      {sortedTasks.map((t,idx)=>taskPillJSX(t,idx))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            {blocker==="boredom"&&(
-              <>
-                <div style={{...card({marginBottom:14}),background:darkMode?"#1A1028":"#F3EEFF",border:`1.5px solid ${darkMode?"#3A2060":"#C4A8E8"}`}}>
-                  <div style={{fontSize:11,fontWeight:700,letterSpacing:1.5,color:darkMode?"#C4A8E8":"#7A40C0",textTransform:"uppercase",marginBottom:6}}>Challenge Mode</div>
-                  <div style={{fontSize:14,color:darkMode?"#C4A8E8":"#5A2A90",lineHeight:1.65}}>
-                    Make it a game, {userName}. Timer counts up — beat your personal best every session.
-                  </div>
-                </div>
-
-                {bestTime&&(
-                  <div style={{...card({marginBottom:14}),display:"flex",alignItems:"center",gap:14}}>
-                    <div style={{width:44,height:44,borderRadius:14,background:darkMode?"#252525":"#FFFBE8",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                      <Icon name="trophy" size={22} color="#D4A843"/>
-                    </div>
-                    <div>
-                      <div style={{fontSize:11,color:T.sub,fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>Personal Best</div>
-                      <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:800,color:T.text,lineHeight:1.2}}>
-                        {Math.floor(bestTime/60)}m {bestTime%60}s
+                <div style={card({marginBottom:10})}>
+                  <div style={{display:"flex",alignItems:"center",gap:16}}>
+                    <div style={{position:"relative",width:72,height:72,flexShrink:0}}>
+                      <svg width="72" height="72" style={{transform:"rotate(-90deg)"}}>
+                        <circle cx="36" cy="36" r="30" fill="none" stroke={darkMode?"#2a2a2a":T.border} strokeWidth="6"/>
+                        <circle cx="36" cy="36" r="30" fill="none" stroke="#12c6ff" strokeWidth="6" strokeDasharray="188" strokeDashoffset={188-(188*(weekGoalPct/100))} strokeLinecap="round"/>
+                      </svg>
+                      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:16,fontWeight:900,color:T.text,lineHeight:1}}>{weekGoalPct}%</div>
                       </div>
                     </div>
-                    <div style={{marginLeft:"auto",fontSize:12,color:T.muted}}>Can you beat it?</div>
-                  </div>
-                )}
-
-                {!todayTask?(
-                  <div style={card({marginBottom:14})}>
-                    <div style={lbl}>What are you challenging yourself on?</div>
-                    {addTaskJSX()}
-                    <div style={{display:"flex",flexDirection:"column",gap:7}}>
-                      {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center"}}>Add a task to begin</div>}
-                      {sortedTasks.map((t,idx)=>taskPillJSX(t,idx))}
-                    </div>
-                  </div>
-                ):(
-                  <div style={{...card({marginBottom:14}),textAlign:"center",padding:24}}>
-                    <div style={{fontSize:12,color:T.sub,marginBottom:6,fontWeight:600}}>CHALLENGE</div>
-                    <div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:800,color:T.text,marginBottom:20,lineHeight:1.3}}>{todayTask.text}</div>
-                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:56,fontWeight:800,color:challengeRunning?(darkMode?"#C4A8E8":"#7A40C0"):T.text,lineHeight:1,marginBottom:20,transition:"color .3s"}}>
-                      {Math.floor(challengeSeconds/60).toString().padStart(2,"0")}:{(challengeSeconds%60).toString().padStart(2,"0")}
-                    </div>
-                    {bestTime&&<div style={{fontSize:12,color:T.muted,marginBottom:16}}>Best: {Math.floor(bestTime/60)}m {bestTime%60}s {challengeRunning&&challengeSeconds>bestTime?"🔥 NEW RECORD!":""}</div>}
-                    {!challengeRunning?(
-                      <>
-                        <button style={btnP({justifyContent:"center",width:"100%"})} onClick={startChallenge}>
-                          <Icon name="zap" size={15} color={T.btnPtext} strokeWidth={2}/> Start Challenge
+                    <div style={{flex:1}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
+                        <div style={{fontSize:9,color:T.lbl,textTransform:"uppercase",letterSpacing:1.5}}>Weekly Goal</div>
+                        <button onClick={()=>{setEditingWeeklyGoal(true);setWeeklyGoalInput(String(Math.round(weeklyGoalMins/60)));}} style={{background:"none",border:"none",cursor:"pointer",padding:"2px 4px",opacity:.5,display:"flex",alignItems:"center"}}>
+                          <Icon name="edit" size={12} color={T.sub}/>
                         </button>
-                        <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}>
-                          <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done — mark complete
-                        </button>
-                      </>
-                    ):(
-                      <button style={{...btnS({justifyContent:"center",width:"100%"}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={stopChallenge}>
-                        <Icon name="check" size={15} color="#4CAF50"/> Done — Stop Timer
-                      </button>
-                    )}
-                    {!challengeRunning&&commitmentJSX()}
-                    <button onClick={()=>{clearInterval(challengeRef.current);setChallengeRunning(false);setChallengeSeconds(0);setTodayTask(null);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:10}}>← cancel</button>
-                  </div>
-                )}
-
-                {tasks.length>1&&!todayTask&&(
-                  <div style={card({textAlign:"center"})}>
-                    <div style={lbl}>Random Challenge</div>
-                    <div className={spinning?"jig":""} style={{background:darkMode?"#252525":"#F3EEFF",border:`1.5px solid ${darkMode?"#3A2060":"#C4A8E8"}`,borderRadius:14,padding:"12px 18px",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center",gap:10,fontSize:14,fontWeight:700,color:T.text,minHeight:48}}>
-                      {spinResult?<><CatIcon id={spinResult.category} size={16} color={T.text}/>{spinResult.text}</>:<span style={{color:T.muted,fontSize:13}}>Spin for a random challenge</span>}
+                      </div>
+                      {editingWeeklyGoal?(
+                        <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
+                          <input
+                            autoFocus
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={weeklyGoalInput}
+                            onChange={e=>setWeeklyGoalInput(e.target.value)}
+                            onKeyDown={e=>{
+                              if(e.key==="Enter"&&Number(weeklyGoalInput)>0){setWeeklyGoalMins(Number(weeklyGoalInput)*60);setEditingWeeklyGoal(false);}
+                              if(e.key==="Escape") setEditingWeeklyGoal(false);
+                            }}
+                            style={{width:52,textAlign:"center",fontSize:14,padding:"4px 8px",borderRadius:8}}
+                          />
+                          <span style={{fontSize:11,color:T.muted}}>hrs</span>
+                          <button style={{...btnP({}),padding:"4px 10px",fontSize:11}} onClick={()=>{if(Number(weeklyGoalInput)>0){setWeeklyGoalMins(Number(weeklyGoalInput)*60);setEditingWeeklyGoal(false);}}}>✓</button>
+                          <button onClick={()=>setEditingWeeklyGoal(false)} style={{background:"none",border:"none",cursor:"pointer",opacity:.4,padding:"4px"}}><Icon name="x" size={12} color={T.sub}/></button>
+                        </div>
+                      ):(
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:20,fontWeight:900,color:T.text,lineHeight:1}}>{fmtMins(thisWeekMins)} <span style={{fontSize:12,color:T.muted,fontWeight:400}}>/ {fmtMins(weeklyGoalMins)}</span></div>
+                      )}
+                      <div style={{height:3,background:T.border,borderRadius:2,overflow:"hidden",marginTop:6}}><div style={{height:"100%",width:`${weekGoalPct}%`,background:"#12c6ff",borderRadius:2,transition:"width .5s ease"}}/></div>
+                      <div style={{fontSize:9,color:"#2a7a2a",fontWeight:700,marginTop:4}}>{weekGoalPct>=100?"Goal reached this week!":`${fmtMins(Math.max(0,weeklyGoalMins-thisWeekMins))} to hit your goal`}</div>
                     </div>
-                    <button style={btnS({justifyContent:"center",width:"100%"})} onClick={spinWheel} disabled={spinning}>
-                      <Icon name="dice" size={14} color={T.text}/>{spinning?"Spinning…":"Random challenge"}
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-
-            {blocker==="perfectionism"&&(
-              <>
-                <div style={{...card({marginBottom:14}),background:darkMode?"#1C1808":"#FFFBE8",border:`1.5px solid ${darkMode?"#3A3010":"#E0CC70"}`}}>
-                  <div style={{fontSize:11,fontWeight:700,letterSpacing:1.5,color:darkMode?"#D4C060":"#A08010",textTransform:"uppercase",marginBottom:6}}>Ship It Mode</div>
-                  <div style={{fontSize:14,color:darkMode?"#D4C060":"#806000",lineHeight:1.65}}>
-                    Set a deadline and ship it, {userName}. It doesn't need to be perfect — it needs to be done.
                   </div>
                 </div>
-
-                {!todayTask?(
-                  <div style={card({marginBottom:14})}>
-                    <div style={lbl}>What are you shipping today?</div>
-                    {addTaskJSX()}
-                    <div style={{display:"flex",flexDirection:"column",gap:7}}>
-                      {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center"}}>Add a task to begin</div>}
-                      {sortedTasks.map((t,idx)=>taskPillJSX(t,idx))}
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
+                  <div style={card({padding:"12px 14px"})}>
+                    <div style={{fontSize:9,color:T.lbl,textTransform:"uppercase",letterSpacing:1,marginBottom:3}}>Best Week</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:20,fontWeight:900,color:T.text,lineHeight:1}}>{bestWeekMins>0?fmtMins(bestWeekMins):"--"}</div>
+                    <div style={{fontSize:9,color:"#D4A843",fontWeight:700,marginTop:3}}>your record</div>
+                  </div>
+                  <div style={card({padding:"12px 14px"})}>
+                    <div style={{fontSize:9,color:T.lbl,textTransform:"uppercase",letterSpacing:1,marginBottom:3}}>Last Week</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:20,fontWeight:900,color:T.text,lineHeight:1}}>{lastWeekMins>0?fmtMins(lastWeekMins):"--"}</div>
+                    <div style={{fontSize:9,fontWeight:700,marginTop:3,color:thisWeekMins>lastWeekMins&&lastWeekMins>0?"#2a7a2a":thisWeekMins<lastWeekMins?"#c0392b":T.muted}}>
+                      {lastWeekMins===0?"no data yet":thisWeekMins>lastWeekMins?`↑ ${fmtMins(thisWeekMins-lastWeekMins)} ahead`:thisWeekMins<lastWeekMins?`↓ ${fmtMins(lastWeekMins-thisWeekMins)} behind`:"same as last week"}
                     </div>
+                  </div>
+                </div>
+                <div style={{borderLeft:"3px solid #D4A843",paddingLeft:12,marginBottom:16}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:1.5,color:"#D4A843",textTransform:"uppercase",marginBottom:2}}>Ship It Mode</div>
+                  <div style={{fontSize:12,color:T.sub,lineHeight:1.5}}>Set a deadline. Done beats perfect every time.</div>
+                </div>
+                <div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:8}}>Tasks</div>
+                {addTaskJSX()}
+                {!todayTask?(
+                  <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                    {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center",padding:"16px 0"}}>Add a task to begin</div>}
+                    {sortedTasks.map((t,idx)=>taskPillJSX(t,idx))}
                   </div>
                 ):(
                   <div style={{...card({marginBottom:14}),textAlign:"center",padding:24}}>
-                    <div style={{fontSize:12,color:T.sub,marginBottom:6,fontWeight:600,textTransform:"uppercase",letterSpacing:1}}>Shipping</div>
-                    <div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:800,color:T.text,marginBottom:16,lineHeight:1.3}}>{todayTask.text}</div>
-
+                    <div style={{fontSize:10,color:T.lbl,fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:6}}>Shipping</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:800,color:T.text,marginBottom:16,lineHeight:1.3}}>{todayTask.text}</div>
                     {!deadlineActive?(
                       <>
-                        <div style={{fontSize:13,color:T.sub,marginBottom:12}}>Set your deadline — when does this ship?</div>
+                        <div style={{fontSize:13,color:T.sub,marginBottom:12}}>Set your deadline</div>
                         <div style={{display:"flex",justifyContent:"center",gap:8,marginBottom:12,flexWrap:"wrap"}}>
                           {[{label:"10 min",val:10},{label:"30 min",val:30},{label:"1 hour",val:60}].map(({label,val})=>(
-                            <button key={val} onClick={()=>{setDeadlineMinutes(val);setShowDurationPicker(false);}}
-                              style={{background:deadlineMinutes===val&&!showDurationPicker?T.text:"transparent",color:deadlineMinutes===val&&!showDurationPicker?T.bg:T.sub,border:`1.5px solid ${deadlineMinutes===val&&!showDurationPicker?T.text:T.border}`,borderRadius:100,padding:"8px 18px",fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .15s"}}>
-                              {label}
-                            </button>
+                            <button key={val} onClick={()=>{setDeadlineMinutes(val);setShowDurationPicker(false);}} style={{background:deadlineMinutes===val&&!showDurationPicker?T.text:"transparent",color:deadlineMinutes===val&&!showDurationPicker?T.bg:T.sub,border:`1.5px solid ${deadlineMinutes===val&&!showDurationPicker?T.text:T.border}`,borderRadius:100,padding:"8px 18px",fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .15s"}}>{label}</button>
                           ))}
-                          <button onClick={()=>setShowDurationPicker(v=>!v)}
-                            style={{background:showDurationPicker?T.text:"transparent",color:showDurationPicker?T.bg:T.sub,border:`1.5px solid ${showDurationPicker?T.text:T.border}`,borderRadius:100,padding:"8px 18px",fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .15s"}}>
-                            Custom
-                          </button>
+                          <button onClick={()=>setShowDurationPicker(v=>!v)} style={{background:showDurationPicker?T.text:"transparent",color:showDurationPicker?T.bg:T.sub,border:`1.5px solid ${showDurationPicker?T.text:T.border}`,borderRadius:100,padding:"8px 18px",fontSize:13,fontWeight:700,cursor:"pointer",transition:"all .15s"}}>Custom</button>
                         </div>
                         {showDurationPicker&&(
                           <div style={{display:"flex",gap:8,alignItems:"center",justifyContent:"center",marginBottom:12}}>
-                            <input type="number" placeholder="e.g. 45" value={customInputVal} onChange={e=>setCustomInputVal(e.target.value)}
-                              style={{width:90,textAlign:"center",borderRadius:12,fontSize:15,padding:"9px 12px"}}
-                              onKeyDown={e=>{if(e.key==="Enter"&&Number(customInputVal)>0){setDeadlineMinutes(Number(customInputVal));setShowDurationPicker(false);setCustomInputVal("");}}}/>
+                            <input type="number" placeholder="e.g. 45" value={customInputVal} onChange={e=>setCustomInputVal(e.target.value)} style={{width:90,textAlign:"center",borderRadius:12,fontSize:15,padding:"9px 12px"}} onKeyDown={e=>{if(e.key==="Enter"&&Number(customInputVal)>0){setDeadlineMinutes(Number(customInputVal));setShowDurationPicker(false);setCustomInputVal("");}}}/>
                             <span style={{fontSize:13,color:T.sub}}>min</span>
                             <button style={btnP({padding:"9px 14px",fontSize:12})} onClick={()=>{if(Number(customInputVal)>0){setDeadlineMinutes(Number(customInputVal));setShowDurationPicker(false);setCustomInputVal("");}}}>Set</button>
                           </div>
                         )}
-                        {deadlineMinutes>0&&<div style={{textAlign:"center",fontSize:12,color:T.sub,marginBottom:14}}>
-                          Deadline: <strong style={{color:T.text}}>{deadlineMinutes>=60?`${deadlineMinutes/60}h`:`${deadlineMinutes} min`}</strong>
-                        </div>}
-                        <button style={btnP({justifyContent:"center",width:"100%"})} onClick={startDeadline}>
-                          <Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Ship in {deadlineMinutes>=60?`${deadlineMinutes/60}h`:`${deadlineMinutes} min`}
-                        </button>
-                        <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}>
-                          <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done — mark complete
-                        </button>
+                        {deadlineMinutes>0&&<div style={{fontSize:12,color:T.sub,marginBottom:14}}>Deadline: <strong style={{color:T.text}}>{deadlineMinutes>=60?`${deadlineMinutes/60}h`:`${deadlineMinutes} min`}</strong></div>}
+                        <button style={btnP({justifyContent:"center",width:"100%"})} onClick={startDeadline}><Icon name="clock" size={15} color={T.btnPtext} strokeWidth={2}/> Ship in {deadlineMinutes>=60?`${deadlineMinutes/60}h`:`${deadlineMinutes} min`}</button>
+                        <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}><Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done</button>
                         {commitmentJSX()}
                       </>
                     ):(
                       <>
-                        <div style={{fontSize:12,color:darkMode?"#D4C060":"#A08010",fontWeight:700,marginBottom:8}}>TIME LEFT TO SHIP</div>
-                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:52,fontWeight:800,color:deadlineLeft<120?"#E05B2D":T.text,lineHeight:1,marginBottom:6,transition:"color .5s"}}>
-                          {Math.floor(deadlineLeft/60).toString().padStart(2,"0")}:{(deadlineLeft%60).toString().padStart(2,"0")}
-                        </div>
-                        <div style={{fontSize:12,color:T.muted,marginBottom:20}}>
-                          {deadlineLeft>deadlineMinutes*60*.5?"Plenty of time. Stay focused.":deadlineLeft>60?"Getting close — wrap it up.":"SHIP IT NOW. Done is better than perfect."}
-                        </div>
-                        <button style={{...btnP({justifyContent:"center",width:"100%"}),background:"#4CAF50"}} onClick={()=>{clearInterval(deadlineRef.current);setDeadlineActive(false);completeTask();setScreen("done");}}>
-                          <Icon name="check" size={15} color="white" strokeWidth={2.5}/> Shipped! ✈️
-                        </button>
+                        <div style={{fontSize:12,color:"#D4A843",fontWeight:700,marginBottom:8}}>TIME LEFT TO SHIP</div>
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:52,fontWeight:800,color:deadlineLeft<120?"#c0392b":T.text,lineHeight:1,marginBottom:6,transition:"color .5s"}}>{Math.floor(deadlineLeft/60).toString().padStart(2,"0")}:{(deadlineLeft%60).toString().padStart(2,"0")}</div>
+                        <div style={{fontSize:12,color:T.muted,marginBottom:20}}>{deadlineLeft>deadlineMinutes*60*.5?"Plenty of time. Stay focused.":deadlineLeft>60?"Getting close.":"SHIP IT NOW."}</div>
+                        <button style={{...btnP({justifyContent:"center",width:"100%"}),background:"#4CAF50"}} onClick={()=>{const elapsed=(deadlineMinutes*60)-deadlineLeft;clearInterval(deadlineRef.current);setDeadlineActive(false);completeTask(elapsed);setScreen("done");}}><Icon name="check" size={15} color="white" strokeWidth={2.5}/> Shipped!</button>
                       </>
                     )}
-                    <button onClick={()=>{clearInterval(deadlineRef.current);setDeadlineActive(false);setTodayTask(null);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:10}}>← cancel</button>
+                    <button onClick={()=>{clearInterval(deadlineRef.current);setDeadlineActive(false);setTodayTask(null);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:10}}>cancel</button>
                   </div>
                 )}
               </>
             )}
 
+            {/* AVOIDER (overwhelm) */}
+            {persona?.id==="avoider"&&(
+              <>
+                <div style={{borderLeft:"3px solid #5B9BD5",paddingLeft:12,marginBottom:16}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:1.5,color:"#5B9BD5",textTransform:"uppercase",marginBottom:2}}>Just One Mode</div>
+                  <div style={{fontSize:12,color:T.sub,lineHeight:1.5}}>{todayTask?"Tap Start Now when you're ready. Or pick a different task below.":"Tap any task to focus on it. Everything else fades."}</div>
+                </div>
+
+                {/* Spotlight — shows when a task is selected, but list stays live */}
+                {todayTask&&(
+                  <div style={{...card({marginBottom:16}),borderLeft:"4px solid #12c6ff"}}>
+                    <div style={{fontSize:9,color:"#12c6ff",fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:8}}>Your one thing</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:800,color:T.text,lineHeight:1.3,marginBottom:10}}>{todayTask.text}</div>
+                    <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:16}}>
+                      <span style={{background:darkMode?"#252525":"#f4efe8",borderRadius:20,padding:"3px 10px",fontSize:9,color:T.sub,fontWeight:600,display:"inline-flex",alignItems:"center",gap:4}}>
+                        <CatIcon id={todayTask.category} size={10} color={T.sub}/>{CATS.find(c=>c.id===todayTask.category)?.label}
+                      </span>
+                      <span className="p-badge" style={{background:darkMode?PRIORITY[todayTask.priority||2].darkBg:PRIORITY[todayTask.priority||2].bg,color:PRIORITY[todayTask.priority||2].color}}>{PRIORITY[todayTask.priority||2].label}</span>
+                    </div>
+                    {durationPickerJSX()}
+                    <button style={{...btnP({width:"100%",justifyContent:"center"}),background:"#12c6ff",color:"#000"}} onClick={startTimer}>
+                      <Icon name="clock" size={15} color="#000" strokeWidth={2}/> Start Now
+                    </button>
+                    <button style={{...btnS({width:"100%",justifyContent:"center",marginTop:8}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={quickDone}>
+                      <Icon name="check" size={15} color="#4CAF50" strokeWidth={2.5}/> Already done
+                    </button>
+                  </div>
+                )}
+
+                {/* Full task list — always visible and clickable */}
+                <div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:8}}>Tasks</div>
+                {addTaskJSX()}
+                {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center",padding:"16px 0"}}>Add a task to begin</div>}
+                <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                  {sortedTasks.map((t,idx)=>taskPillJSX(t,idx))}
+                </div>
+              </>
+            )}
+
+            {/* DREAMER (boredom) */}
+            {persona?.id==="dreamer"&&(
+              <>
+                <div style={card({marginBottom:10})}>
+                  <div style={{display:"flex",alignItems:"center",gap:14}}>
+                    <div style={{position:"relative",width:72,height:72,flexShrink:0}}>
+                      <svg width="72" height="72" style={{transform:"rotate(-90deg)"}}>
+                        <circle cx="36" cy="36" r="30" fill="none" stroke={darkMode?"#2a2a2a":T.border} strokeWidth="6"/>
+                        <circle cx="36" cy="36" r="30" fill="none" stroke="#12c6ff" strokeWidth="6" strokeDasharray="188" strokeDashoffset={188-(188*(xpPct/100))} strokeLinecap="round"/>
+                      </svg>
+                      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+                        <div style={{fontSize:8,color:T.muted,textTransform:"uppercase",letterSpacing:.5}}>lvl</div>
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:900,color:T.text,lineHeight:1}}>{currentLevelObj.level}</div>
+                      </div>
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:14,fontWeight:700,color:T.text,marginBottom:2}}>{currentLevelObj.name}</div>
+                      <div style={{fontSize:10,color:T.sub,marginBottom:6}}>{nextLevelObj?<>{sessionsToNextLevel} session{sessionsToNextLevel!==1?"s":""} to <strong style={{color:"#12c6ff"}}>{nextLevelObj.name}</strong></>:"You've reached the top."}</div>
+                      <div style={{height:4,background:T.border,borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${xpPct}%`,background:"#12c6ff",borderRadius:3,transition:"width .8s ease"}}/></div>
+                      <div style={{display:"flex",justifyContent:"space-between",marginTop:2}}>
+                        <span style={{fontSize:8,color:T.muted}}>{totalXP.toLocaleString()} xp</span>
+                        {nextLevelObj&&<span style={{fontSize:8,color:T.muted}}>{nextLevelObj.xp.toLocaleString()} xp</span>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div style={{...card({marginBottom:16,padding:"12px 16px"}),cursor:"pointer"}} onClick={()=>setShowLevelModal(true)}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+                    <div style={{fontSize:9,color:T.lbl,fontWeight:700,letterSpacing:1.5,textTransform:"uppercase"}}>Your Journey</div>
+                    <div style={{fontSize:9,color:"#12c6ff",fontWeight:700}}>See all levels →</div>
+                  </div>
+                  <div style={{display:"flex",alignItems:"center"}}>
+                    {XP_LEVELS.slice(Math.max(0,currentLevelObj.level-3),Math.min(10,currentLevelObj.level+2)).map((l,i,arr)=>{
+                      const isCurrent=l.level===currentLevelObj.level;
+                      const isPast=l.level<currentLevelObj.level;
+                      const opacity=isPast?1:isCurrent?1:Math.max(0.2,1-(i-arr.findIndex(x=>x.level===currentLevelObj.level))*0.3);
+                      return(
+                        <React.Fragment key={l.level}>
+                          {i>0&&<div style={{flex:1,height:1.5,background:isPast||isCurrent?"#12c6ff":T.border,opacity}}/>}
+                          <div style={{textAlign:"center",flexShrink:0,opacity}}>
+                            <div style={{width:isCurrent?26:20,height:isCurrent?26:20,borderRadius:"50%",background:isCurrent?T.text:isPast?"#12c6ff":T.border,border:isCurrent?"2px solid #12c6ff":"none",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 3px"}}>
+                              <span style={{fontSize:isCurrent?9:8,fontWeight:900,color:isCurrent?"#12c6ff":isPast?T.bg:T.muted}}>{l.level}</span>
+                            </div>
+                            <div style={{fontSize:6,color:isCurrent?"#12c6ff":T.muted,fontWeight:isCurrent?700:400,whiteSpace:"nowrap"}}>{isCurrent?"You":l.name.split(" ")[0]}</div>
+                          </div>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:8}}>Tasks</div>
+                {addTaskJSX()}
+                {tasks.length===0&&<div style={{color:T.muted,fontSize:13,textAlign:"center",padding:"16px 0"}}>Add a task to begin</div>}
+                {todayTask&&(
+                  <div style={{...card({marginBottom:12}),borderLeft:"3px solid #12c6ff"}}>
+                    <div style={{fontSize:9,color:"#12c6ff",fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:6}}>Selected</div>
+                    <div style={{fontSize:15,fontWeight:700,color:T.text,marginBottom:10,lineHeight:1.3}}>{todayTask.text}</div>
+                    {!challengeRunning?(
+                      <div style={{display:"flex",gap:8}}>
+                        <button style={{...btnP({flex:1,justifyContent:"center",padding:"10px"}),background:"#12c6ff",color:"#000",fontSize:12}} onClick={startChallenge}>
+                          <Icon name="zap" size={13} color="#000" strokeWidth={2}/> Start & Earn XP
+                        </button>
+                        <button style={{...btnS({justifyContent:"center",padding:"10px 14px"}),borderColor:"#4CAF50",color:"#4CAF50",fontSize:12}} onClick={quickDone}>
+                          <Icon name="check" size={13} color="#4CAF50" strokeWidth={2.5}/>
+                        </button>
+                      </div>
+                    ):(
+                      <>
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:40,fontWeight:800,color:"#12c6ff",lineHeight:1,textAlign:"center",marginBottom:8}}>
+                          {Math.floor(challengeSeconds/60).toString().padStart(2,"0")}:{(challengeSeconds%60).toString().padStart(2,"0")}
+                        </div>
+                        {bestTime&&<div style={{fontSize:11,color:T.muted,marginBottom:10,textAlign:"center"}}>Best: {Math.floor(bestTime/60)}m {bestTime%60}s {challengeSeconds>bestTime?"🔥 NEW RECORD!":""}</div>}
+                        <button style={{...btnS({width:"100%",justifyContent:"center"}),borderColor:"#4CAF50",color:"#4CAF50"}} onClick={stopChallenge}>
+                          <Icon name="check" size={14} color="#4CAF50"/> Done — Stop Timer
+                        </button>
+                      </>
+                    )}
+                    {!challengeRunning&&<button onClick={()=>{setTodayTask(null);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:11,color:T.muted,marginTop:8,display:"block",width:"100%",textAlign:"center"}}>deselect</button>}
+                  </div>
+                )}
+                <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                  {sortedTasks.map((t,idx)=>{
+                    const estXP=100+Math.round(customDuration/60);
+                    const isSelected=todayTask?.id===t.id;
+                    const pr=PRIORITY[t.priority||2];
+                    const age=daysBetween(t.addedAt,todayStr());
+                    return(
+                      <div key={t.id} data-sortrow={idx} draggable className={`tpill${draggingId===t.id?" dragging":""}`}
+                        style={{background:isSelected?(darkMode?"#1a2a2a":"#edfaff"):undefined,cursor:"pointer",borderLeft:`3px solid ${pr.color}`,paddingLeft:8}}
+                        onClick={()=>setTodayTask(isSelected?null:t)}
+                        onDragStart={e=>{drag.onDragStart(e,idx);setDraggingId(t.id);}}
+                        onDragEnter={()=>drag.onDragEnter(idx)} onDragEnd={()=>{drag.onDragEnd();setDraggingId(null);}}
+                        onDragOver={e=>e.preventDefault()}
+                        onTouchStart={e=>drag.onTouchStart(e,idx)} onTouchMove={drag.onTouchMove} onTouchEnd={drag.onTouchEnd}>
+                        <div style={{flexShrink:0,opacity:.45}}><CatIcon id={t.category} size={14} color={T.text}/></div>
+                        <div style={{overflow:"hidden",flex:1}}>
+                          <div style={{fontSize:13,fontWeight:isSelected?700:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:isSelected?"#12c6ff":T.text}}>{t.text}</div>
+                          <div style={{display:"flex",alignItems:"center",gap:6,marginTop:1}}>
+                            <span className="p-badge" style={{background:darkMode?pr.darkBg:pr.bg,color:pr.color}}>{pr.label}</span>
+                            {age>0&&<span style={{fontSize:10,color:age>4?"#D46060":T.muted}}>{age}d ago{age>4?" !":""}</span>}
+                          </div>
+                        </div>
+                        <div style={{fontSize:10,color:"#12c6ff",fontWeight:700,flexShrink:0,paddingLeft:4}}>~{estXP} xp</div>
+                        <div style={{display:"flex",gap:2,flexShrink:0,alignItems:"center"}} onClick={e=>e.stopPropagation()}>
+                          <button className="task-select-btn" title="Cycle priority" style={{opacity:.6}} onClick={()=>{const next=t.priority===3?1:((t.priority||2)+1);setTasks(prev=>prev.map(x=>x.id===t.id?{...x,priority:next}:x));if(todayTask?.id===t.id)setTodayTask(tt=>({...tt,priority:next}));}}><div style={{width:8,height:8,borderRadius:"50%",background:pr.color}}/></button>
+                          {isSelected&&<span style={{fontSize:9,color:"#12c6ff",fontWeight:800,letterSpacing:.5}}>ON</span>}
+                          <button className="task-select-btn" style={{opacity:.35}} onClick={()=>{setTasks(tasks.filter(x=>x.id!==t.id));if(todayTask?.id===t.id)setTodayTask(null);}}><Icon name="x" size={13} color={T.sub}/></button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Streak shield */}
             {streak.current>0&&shieldAvailable&&!shieldUsed&&(
-              <div style={{...card({marginBottom:14}),display:"flex",alignItems:"center",gap:14}}>
-                <div style={{width:44,height:44,borderRadius:14,background:darkMode?"#252525":"#EEF4FF",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>🛡</div>
-                <div style={{flex:1}}>
-                  <div style={{fontSize:14,fontWeight:700,color:T.text}}>Streak Shield active</div>
-                  <div style={{fontSize:12,color:T.sub,marginTop:2}}>Miss a day this week? Your streak is protected.</div>
+              <div style={{display:"flex",alignItems:"center",gap:12,padding:"12px 0",borderTop:`1px solid ${T.border}`,marginTop:8}}>
+                <span style={{fontSize:18}}>🛡</span>
+                <div>
+                  <div style={{fontSize:13,fontWeight:700,color:T.text}}>Streak Shield active</div>
+                  <div style={{fontSize:11,color:T.muted}}>Miss a day this week? Your streak is protected.</div>
                 </div>
               </div>
             )}
           </div>
         )}
 
+
         {screen==="main"&&tab==="profile"&&(
-          <div className="fade-up" style={{paddingBottom:16}}>
-            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:20}}>
-              <div style={{display:"flex",alignItems:"center",gap:12}}>
-                <div style={{position:"relative",flexShrink:0}}>
-                  <div
-                    style={{width:62,height:62,borderRadius:"50%",overflow:"hidden",border:`2px solid ${T.border}`,cursor:"pointer",background:darkMode?"#252525":"#EAE4DA",display:"flex",alignItems:"center",justifyContent:"center"}}
-                    onClick={()=>setShowPhotoPicker(v=>!v)}>
-                    {profilePhoto
-                      ? <img src={profilePhoto} alt="profile" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
-                      : <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="8" r="4" fill={darkMode?"#444":"#C4BCB4"}/>
-                          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" fill={darkMode?"#444":"#C4BCB4"}/>
-                        </svg>
-                    }
-                  </div>
-                  <div
-                    style={{position:"absolute",bottom:0,right:0,width:20,height:20,background:T.text,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",border:`2px solid ${T.bg}`}}
-                    onClick={()=>setShowPhotoPicker(v=>!v)}>
-                    <Icon name="edit" size={10} color={T.bg} strokeWidth={2}/>
-                  </div>
-                </div>
-                <div>
-                  <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:28,fontWeight:400,color:T.text,letterSpacing:1}}>{userName}</div>
-                  <div style={{fontSize:11,color:T.sub,marginTop:1}}>{persona?.label} · {total} done</div>
-                </div>
-              </div>
-              <button onClick={()=>setTab("settings")} style={{width:38,height:38,background:T.card,border:`1.5px solid ${T.border}`,borderRadius:12,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-                <Icon name="gear" size={18} color={T.sub}/>
-              </button>
-            </div>
+          <div className="fade-up" style={{paddingBottom:80}}>
 
+            {/* ── Photo picker (hidden) ── */}
             <input ref={photoInputRef} type="file" accept="image/*" style={{display:"none"}}
-              onChange={e=>{
-                const file = e.target.files?.[0];
-                if(!file) return;
-                const reader = new FileReader();
-                reader.onload = ev=>{setProfilePhoto(ev.target.result);setShowPhotoPicker(false);};
-                reader.readAsDataURL(file);
-                e.target.value="";
-              }}
-            />
+              onChange={e=>{const file=e.target.files?.[0];if(!file)return;const r=new FileReader();r.onload=ev=>{setProfilePhoto(ev.target.result);setShowPhotoPicker(false);};r.readAsDataURL(file);e.target.value="";}}/>
 
-            {showPhotoPicker&&(
-              <div style={{...card({marginBottom:14}),textAlign:"center"}}>
-                <div style={{...lbl,textAlign:"left"}}>Profile Picture</div>
-                {profilePhoto&&<div style={{marginBottom:16}}><img src={profilePhoto} alt="current" style={{width:80,height:80,borderRadius:"50%",objectFit:"cover",border:`3px solid ${T.border}`}}/></div>}
-                {!profilePhoto&&(
-                  <div style={{width:80,height:80,borderRadius:"50%",background:darkMode?"#252525":"#EAE4DA",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px"}}>
-                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="8" r="4" fill={darkMode?"#444":"#C4BCB4"}/>
-                      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" fill={darkMode?"#444":"#C4BCB4"}/>
-                    </svg>
+            {/* ── Centered profile header ── */}
+            <div style={{textAlign:"center",padding:"20px 20px 0",position:"relative"}}>
+              <button onClick={()=>setTab("settings")} style={{position:"absolute",top:20,right:20,width:36,height:36,background:T.card,border:`1.5px solid ${T.border}`,borderRadius:11,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
+                <Icon name="gear" size={17} color={T.sub}/>
+              </button>
+
+              {/* Profile picture — centered, larger */}
+              <div style={{position:"relative",width:88,height:88,margin:"0 auto 14px"}}>
+                <div style={{width:88,height:88,borderRadius:"50%",overflow:"hidden",border:`3px solid ${T.border}`,cursor:"pointer",background:darkMode?"#252525":"#EAE4DA",display:"flex",alignItems:"center",justifyContent:"center"}}
+                  onClick={()=>setShowPhotoPicker(v=>!v)}>
+                  {profilePhoto
+                    ? <img src={profilePhoto} alt="profile" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                    : <svg width="50" height="50" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill={darkMode?"#444":"#C4BCB4"}/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" fill={darkMode?"#444":"#C4BCB4"}/></svg>
+                  }
+                </div>
+                {currentLevelObj.badge&&(
+                  <div style={{position:"absolute",bottom:0,left:0,width:26,height:26,background:T.bg,borderRadius:"50%",border:`2px solid ${T.bg}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:14,lineHeight:1}}>
+                    {currentLevelObj.badge}
                   </div>
                 )}
-                <button style={btnP({width:"100%",justifyContent:"center",marginBottom:profilePhoto?10:0})} onClick={()=>photoInputRef.current?.click()}>
-                  <Icon name="edit" size={15} color={T.btnPtext} strokeWidth={2}/>{profilePhoto?"Change photo":"Choose a photo"}
-                </button>
-                {profilePhoto&&<button onClick={()=>{setProfilePhoto(null);setShowPhotoPicker(false);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,marginTop:4,display:"block",width:"100%",textAlign:"center"}}>Remove photo</button>}
-              </div>
-            )}
-
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-              {[
-                {icon:"fire",iconColor:streak.current>0?"#FF6B35":T.muted,bg:streak.current>0?"#FFF0E8":T.card,val:streak.current,label:"Day streak"},
-                {icon:"trophy",iconColor:"#D4A843",bg:"#FFFBE8",val:streak.longest,label:"Best streak"},
-                {icon:"check",iconColor:"#4CAF50",bg:"#E8F8EE",val:total,label:"Completed"},
-                {icon:"clock",iconColor:avgWait>2?"#E05B2D":"#5B9BD5",bg:avgWait>2?"#FEF0E8":"#F0F8FE",val:`${avgWait<1?"<1":Math.round(avgWait)}d`,label:"Avg. to act"},
-                {icon:"star",iconColor:"#9B7DD4",bg:"#EEE8FD",val:keptCommitments,label:"Commitments kept"},
-              ].map((s,i)=>(
-                <div key={i} style={{background:T.card,borderRadius:18,border:`1.5px solid ${T.border}`,padding:"14px 16px",display:"flex",alignItems:"center",gap:12,gridColumn:i===4?"1/-1":"auto"}}>
-                  <div style={{width:40,height:40,borderRadius:13,background:darkMode?"#252525":s.bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                    <Icon name={s.icon} size={20} color={s.iconColor} strokeWidth={1.9}/>
-                  </div>
-                  <div>
-                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:24,fontWeight:800,lineHeight:1,color:T.text}}>{s.val}</div>
-                    <div style={{fontSize:11,color:T.sub,fontWeight:600,marginTop:3}}>{s.label}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
-              <div style={{background:T.card,borderRadius:18,border:`1.5px solid ${T.border}`,padding:"14px 16px",gridColumn:"1/-1"}}>
-                <div style={{...lbl,marginBottom:10}}>Priority Breakdown</div>
-                <div style={{display:"flex",gap:10,alignItems:"center"}}>
-                  {priorityDist.map(({p,count})=>{
-                    const pr=PRIORITY[p];
-                    const pct = total>0?Math.round((count/total)*100):0;
-                    return(
-                      <div key={p} style={{flex:1,textAlign:"center"}}>
-                        <div style={{height:6,background:T.border,borderRadius:100,overflow:"hidden",marginBottom:6}}>
-                          <div style={{height:"100%",width:`${pct}%`,background:pr.color,borderRadius:100,transition:"width .8s ease"}}/>
-                        </div>
-                        <div style={{fontSize:18,fontWeight:800,fontFamily:"'Nunito',sans-serif",color:pr.color}}>{count}</div>
-                        <div style={{fontSize:10,color:T.sub,fontWeight:700,marginTop:2}}>{pr.label} (P{p})</div>
-                      </div>
-                    );
-                  })}
+                <div style={{position:"absolute",bottom:0,right:0,width:24,height:24,background:T.text,borderRadius:"50%",border:`2px solid ${T.bg}`,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}
+                  onClick={()=>setShowPhotoPicker(v=>!v)}>
+                  <Icon name="edit" size={10} color={T.bg} strokeWidth={2}/>
                 </div>
               </div>
-              <div style={{background:T.card,borderRadius:18,border:`1.5px solid ${T.border}`,padding:"14px 16px"}}>
-                <div style={{fontSize:11,color:T.sub,fontWeight:700,marginBottom:6}}>Best Day</div>
-                <div style={{fontFamily:"'Nunito',sans-serif",fontSize:26,fontWeight:800,color:T.text,lineHeight:1}}>{bestDay.day}</div>
-                <div style={{fontSize:11,color:T.muted,marginTop:4}}>{bestDay.count} tasks avg</div>
-              </div>
-              <div style={{background:T.card,borderRadius:18,border:`1.5px solid ${T.border}`,padding:"14px 16px"}}>
-                <div style={{fontSize:11,color:T.sub,fontWeight:700,marginBottom:6}}>High-P Focus</div>
-                <div style={{fontFamily:"'Nunito',sans-serif",fontSize:26,fontWeight:800,color:tacklesHighFirst?"#4CAF50":"#E05B2D",lineHeight:1}}>
-                  {p3done>0?`${Math.round(p3wait*10)/10}d`:"—"}
-                </div>
-                <div style={{fontSize:11,color:T.muted,marginTop:4}}>{tacklesHighFirst?"You tackle P3s fast":"P3s sit longest"}</div>
-              </div>
-            </div>
 
-            <div style={card({marginBottom:14})}>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-                <div style={lbl}>Tasks completed</div>
-                <div style={{display:"flex",gap:4}}>
-                  {["week","month","year"].map(v=>(
-                    <button key={v} onClick={()=>setChartView(v)} style={{
-                      background:chartView===v?T.text:"transparent",color:chartView===v?T.bg:T.muted,
-                      border:`1.5px solid ${chartView===v?T.text:T.border}`,
-                      borderRadius:100,padding:"4px 10px",fontSize:10,fontWeight:700,
-                      cursor:"pointer",textTransform:"uppercase",letterSpacing:.5,transition:"all .15s"
-                    }}>{v==="week"?"7d":v==="month"?"30d":"Year"}</button>
-                  ))}
+              {showPhotoPicker&&(
+                <div style={{...card({marginBottom:14,textAlign:"left"})}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",marginBottom:12}}>Profile Picture</div>
+                  {profilePhoto&&<img src={profilePhoto} alt="current" style={{width:60,height:60,borderRadius:"50%",objectFit:"cover",border:`2px solid ${T.border}`,display:"block",margin:"0 auto 12px"}}/>}
+                  <button style={btnP({width:"100%",justifyContent:"center",marginBottom:8})} onClick={()=>photoInputRef.current?.click()}>
+                    <Icon name="edit" size={14} color={T.btnPtext}/>{profilePhoto?"Change photo":"Choose a photo"}
+                  </button>
+                  {profilePhoto&&<button onClick={()=>{setProfilePhoto(null);setShowPhotoPicker(false);}} style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:T.muted,width:"100%",textAlign:"center"}}>Remove photo</button>}
                 </div>
+              )}
+
+              <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:32,color:T.text,letterSpacing:1,lineHeight:1}}>{userName}</div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:6}}>
+                <span style={{background:darkMode?"#252525":"#EAE4DA",borderRadius:20,padding:"3px 12px",fontSize:10,fontWeight:600,color:T.sub}}>{persona?.label}</span>
+                <span style={{color:T.muted,fontSize:10}}>{total} done</span>
               </div>
-              {chartView==="week"&&(()=>{
-                const weekTotal=last7.reduce((a,d)=>a+d.count,0);
-                const activeDays=last7.filter(d=>d.count>0).length;
-                const todayCount=last7.find(d=>d.date===todayStr())?.count||0;
-                let insight="";
-                if(weekTotal===0) insight="No tasks completed yet this week. Today's a good day to start.";
-                else if(activeDays===7) insight=`Perfect week! You showed up every single day — ${weekTotal} tasks done.`;
-                else if(todayCount>0) insight=`${todayCount} done today, ${weekTotal} this week across ${activeDays} day${activeDays!==1?"s":""}.`;
-                else if(activeDays>=4) insight=`${weekTotal} tasks across ${activeDays} days this week. You've been consistent.`;
-                else insight=`${weekTotal} tasks this week. ${activeDays} active day${activeDays!==1?"s":""}. Let's build on that.`;
-                return(
-                  <>
-                    <div style={{fontSize:12,color:T.sub,lineHeight:1.6,marginBottom:14}}>{insight}</div>
-                    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",height:76,gap:5}}>
-                      {last7.map(d=>(
-                        <div key={d.date} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
-                          <div style={{width:"100%",display:"flex",flexDirection:"column",justifyContent:"flex-end",height:54}}>
-                            {d.count>0&&<div style={{fontSize:9,textAlign:"center",color:d.date===todayStr()?"#FF6B35":T.sub,fontWeight:700,marginBottom:2}}>{d.count}</div>}
-                            <div className="bar" style={{width:"100%",height:d.count===0?3:`${(d.count/maxBar)*46}px`,background:d.date===todayStr()?"#FF6B35":T.text,opacity:d.count===0?0.1:1}}/>
-                          </div>
-                          <div style={{fontSize:10,color:d.date===todayStr()?"#FF6B35":T.muted,fontWeight:700}}>{d.day}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                );
-              })()}
-              {chartView==="month"&&(()=>{
-                const now = new Date();
-                const weeks = Array.from({length:4},(_,i)=>{
-                  const weekEnd = new Date(now); weekEnd.setDate(now.getDate() - (i*7));
-                  const weekStart = new Date(weekEnd); weekStart.setDate(weekEnd.getDate() - 6);
-                  const count = log.filter(x=>x.completedAt>=weekStart.toISOString().slice(0,10)&&x.completedAt<=weekEnd.toISOString().slice(0,10)).length;
-                  return { label:`W${4-i}`, count, isCurrentWeek: i===0 };
-                }).reverse();
-                const monthTotal = weeks.reduce((a,w)=>a+w.count,0);
-                const maxCount = Math.max(...weeks.map(w=>w.count),1);
-                return(
-                  <>
-                    <div style={{fontSize:12,color:T.sub,marginBottom:18}}>{monthTotal} tasks completed this month.</div>
-                    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-around",height:100,gap:12,paddingBottom:4}}>
-                      {weeks.map((w,i)=>(
-                        <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:8}}>
-                          {w.count>0&&<div style={{fontSize:12,fontWeight:700,color:w.isCurrentWeek?"#FF6B35":T.sub}}>{w.count}</div>}
-                          <div style={{width:"100%",display:"flex",flexDirection:"column",justifyContent:"flex-end",flex:1}}>
-                            <div className="bar" style={{width:"100%",height:w.count===0?4:`${(w.count/maxCount)*72}px`,background:w.isCurrentWeek?"#FF6B35":T.text,opacity:w.count===0?0.1:1,borderRadius:"6px 6px 0 0"}}/>
-                          </div>
-                          <div style={{fontSize:12,fontWeight:700,color:w.isCurrentWeek?"#FF6B35":T.muted}}>{w.label}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                );
-              })()}
-              {chartView==="year"&&(()=>{
-                const months12=Array.from({length:12},(_,i)=>{
-                  const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-(11-i));
-                  const year=d.getFullYear(); const month=d.getMonth();
-                  const label=d.toLocaleDateString("en-US",{month:"short"});
-                  const count=log.filter(x=>{const xd=new Date(x.completedAt);return xd.getFullYear()===year&&xd.getMonth()===month;}).length;
-                  const isThisMonth=new Date().getFullYear()===year&&new Date().getMonth()===month;
-                  return{label,count,isThisMonth};
-                });
-                const yearTotal=months12.reduce((a,m)=>a+m.count,0);
-                const bestMonth=months12.reduce((a,b)=>b.count>a.count?b:a,{label:"—",count:0});
-                const maxCount=Math.max(...months12.map(m=>m.count),1);
-                return(
-                  <>
-                    <div style={{fontSize:12,color:T.sub,marginBottom:14}}>
-                      {yearTotal} tasks this year. Best month: <strong style={{color:T.text}}>{bestMonth.label}</strong> ({bestMonth.count} tasks).
-                    </div>
-                    <div style={{display:"flex",alignItems:"flex-end",justifyContent:"space-between",height:100,gap:5}}>
-                      {months12.map((m,i)=>(
-                        <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:5}}>
-                          <div style={{width:"100%",display:"flex",flexDirection:"column",justifyContent:"flex-end",height:76}}>
-                            {m.count>0&&<div style={{fontSize:9,textAlign:"center",color:m.isThisMonth?"#FF6B35":T.sub,fontWeight:700,marginBottom:2}}>{m.count}</div>}
-                            <div className="bar" style={{width:"100%",height:m.count===0?3:`${(m.count/maxCount)*68}px`,background:m.isThisMonth?"#FF6B35":m.count===bestMonth.count&&bestMonth.count>0?"#D4A843":T.text,opacity:m.count===0?0.1:1}}/>
-                          </div>
-                          <div style={{fontSize:9,color:m.isThisMonth?"#FF6B35":T.muted,fontWeight:700}}>{m.label}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{display:"flex",gap:12,marginTop:10,flexWrap:"wrap"}}>
-                      <span style={{fontSize:10,color:T.muted,display:"flex",alignItems:"center",gap:4}}><div style={{width:8,height:8,borderRadius:2,background:"#FF6B35"}}/> This month</span>
-                      <span style={{fontSize:10,color:T.muted,display:"flex",alignItems:"center",gap:4}}><div style={{width:8,height:8,borderRadius:2,background:"#D4A843"}}/> Best month</span>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-
-            {(()=>{
-              const now = new Date();
-              const filteredLog = catView==="week"
-                ? log.filter(x=>{ const d=new Date(now); d.setDate(d.getDate()-6); return x.completedAt>=d.toISOString().slice(0,10); })
-                : catView==="month"
-                ? log.filter(x=>{ const d=new Date(now); d.setDate(d.getDate()-29); return x.completedAt>=d.toISOString().slice(0,10); })
-                : log.filter(x=>{ const d=new Date(now); d.setFullYear(d.getFullYear()-1); return x.completedAt>=d.toISOString().slice(0,10); });
-              const filteredTotal = filteredLog.length;
-              const filteredCatCounts = CATS.map(c=>({...c,count:filteredLog.filter(x=>x.category===c.id).length})).filter(c=>c.count>0).sort((a,b)=>b.count-a.count);
-              return filteredTotal>0||true ? (
-                <div style={card({marginBottom:14})}>
-                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
-                    <div style={lbl}>What You Work On</div>
-                    <div style={{display:"flex",gap:4}}>
-                      {["week","month","year"].map(v=>(
-                        <button key={v} onClick={()=>setCatView(v)} style={{
-                          background:catView===v?T.text:"transparent",color:catView===v?T.bg:T.muted,
-                          border:`1.5px solid ${catView===v?T.text:T.border}`,
-                          borderRadius:100,padding:"4px 10px",fontSize:10,fontWeight:700,
-                          cursor:"pointer",textTransform:"uppercase",letterSpacing:.5,transition:"all .15s"
-                        }}>{v==="week"?"7d":v==="month"?"30d":"Year"}</button>
-                      ))}
-                    </div>
-                  </div>
-                  {filteredCatCounts.length===0?(
-                    <div style={{color:T.muted,fontSize:13,textAlign:"center",padding:"8px 0"}}>
-                      No tasks completed in this period.
-                    </div>
-                  ):(
-                    <div style={{display:"flex",flexDirection:"column",gap:11}}>
-                      {filteredCatCounts.map(c=>(
-                        <div key={c.id}>
-                          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
-                            <span style={{fontSize:13,fontWeight:600,display:"flex",alignItems:"center",gap:7,color:T.text}}><CatIcon id={c.id} size={13} color={T.sub}/>{c.label}</span>
-                            <span style={{fontSize:12,color:T.sub,fontWeight:600}}>{c.count}</span>
-                          </div>
-                          <div style={{height:5,background:T.border,borderRadius:100,overflow:"hidden"}}>
-                            <div style={{height:"100%",width:`${(c.count/filteredTotal)*100}%`,background:T.text,borderRadius:100,transition:"width .8s ease"}}/>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+              <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:10}}>
+                {/* Streak pill — left */}
+                <div style={{display:"inline-flex",alignItems:"center",gap:4,background:streak.current>0?"#12c6ff":(darkMode?"#252525":"#EAE4DA"),borderRadius:100,padding:"5px 13px",fontSize:11,fontWeight:700,color:streak.current>0?"#000":T.muted}}>
+                  <Icon name="fire" size={11} color={streak.current>0?"#000":T.muted} strokeWidth={2}/>
+                  {streak.current>0?`${streak.current} day streak`:"Start your streak"}
+                  {streak.current>0&&shieldAvailable&&!shieldUsed&&<span style={{fontSize:10,marginLeft:2}}>🛡</span>}
                 </div>
-              ) : null;
-            })()}
-
-            <div style={{...card({marginBottom:14}),background:T.text,border:"none"}}>
-              <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:darkMode?"#555":"#666",textTransform:"uppercase",marginBottom:8}}>Buddy's Take</div>
-              <div style={{fontSize:14,color:T.bg,lineHeight:1.7,fontStyle:"italic"}}>
+                {/* Status pill — right */}
                 {(()=>{
                   const weekTotal=last7.reduce((a,d)=>a+d.count,0);
-                  const activeDays=last7.filter(d=>d.count>0).length;
-                  const todayCount=last7.find(d=>d.date===todayStr())?.count||0;
-                  if(total===0) return `Hey ${userName}, nothing completed yet — but you're here. That already puts you ahead of yesterday's version of you.`;
-                  if(weekTotal===0&&total>0) return `${userName}, you've done ${total} tasks total but nothing this week. Time to wake that streak back up.`;
-                  if(p3done>0&&!tacklesHighFirst&&p3wait>2) return `${userName}, your high priority tasks are sitting for ${Math.round(p3wait)} days on average. You're doing the easy stuff first. Let's flip that.`;
-                  if(p3done>0&&tacklesHighFirst&&p3wait<1) return `${userName}, you tackle your high-priority tasks fast — less than a day on average. That's the discipline. Keep it.`;
-                  if(activeDays===7) return `7 days straight, ${userName}. You don't just have goals anymore — you have a system.`;
-                  if(todayCount>=3) return `${todayCount} tasks already today, ${userName}? We might be working ourselves out of a job here. Keep going.`;
-                  if(bestDay.count>0) return `${bestDay.day} is your best day — ${bestDay.count} tasks on average. Whatever you do that day, do more of it.`;
-                  return avgWait>1.5?`Tasks sit for ~${Math.round(avgWait)} days before you tackle them. Decent — but you can go faster, ${userName}.`:`You're moving fast, ${userName}. Tasks barely settle before you're done.`;
+                  const thisWeekFocus=focusMinsForPeriod("week");
+                  let msg="Let's get going"; let bg=darkMode?"#252525":"#EAE4DA"; let color=T.muted;
+                  if(streak.current>=7){msg="Unstoppable";bg="#FF6B35";color="white";}
+                  else if(thisWeekFocus>=(bestWeekMins*0.9)&&bestWeekMins>0){msg="Best week yet";bg="#D4A843";color="white";}
+                  else if(weekTotal>=7){msg="On fire";bg="#FF6B35";color="white";}
+                  else if(weekTotal>=5){msg="Crushing it";bg="#12c6ff";color="#000";}
+                  else if(weekTotal>=3){msg="On a roll";bg="#12c6ff";color="#000";}
+                  else if(weekTotal>=2){msg="Keep it up";bg=darkMode?"#1a2a1a":"#e8f8e8";color=darkMode?"#6BAA60":"#2a7a2a";}
+                  else if(weekTotal===1){msg="Good start";bg=darkMode?"#1a2a1a":"#e8f8e8";color=darkMode?"#6BAA60":"#2a7a2a";}
+                  return(
+                    <div style={{display:"inline-flex",alignItems:"center",gap:4,background:bg,borderRadius:100,padding:"5px 13px",fontSize:11,fontWeight:700,color}}>
+                      {msg}
+                    </div>
+                  );
                 })()}
               </div>
             </div>
 
-            <div style={card()}>
-              <button onClick={()=>setHistoryExpanded(e=>!e)} style={{width:"100%",background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",padding:0}}>
-                <div style={{...lbl,marginBottom:0}}>Completion History</div>
-                <div style={{display:"flex",alignItems:"center",gap:6}}>
-                  <span style={{fontSize:12,color:T.sub,fontWeight:600}}>{[...log].reverse().length} tasks</span>
-                  <div style={{transform:historyExpanded?"rotate(90deg)":"rotate(0deg)",transition:"transform .25s"}}><Icon name="arrow" size={16} color={T.sub}/></div>
+            {/* ── Inner tab bar ── */}
+            <div style={{display:"flex",borderBottom:`1.5px solid ${T.border}`,margin:"18px 0 0"}}>
+              {["profile","activity"].map(t=>(
+                <button key={t} onClick={()=>setProfileTab(t)}
+                  style={{flex:1,padding:"11px 0",background:"none",border:"none",cursor:"pointer",fontFamily:"'DM Sans',sans-serif",fontSize:13,fontWeight:700,color:profileTab===t?T.text:T.muted,borderBottom:profileTab===t?`2px solid #12c6ff`:"2px solid transparent",transition:"color .2s",textTransform:"capitalize",letterSpacing:.3}}>
+                  {t==="profile"?"Profile":"Activity"}
+                </button>
+              ))}
+            </div>
+
+            {/* ════ PROFILE TAB ════ */}
+            {profileTab==="profile"&&(
+              <div>
+
+                {/* Weekly Recap card */}
+                {(()=>{
+                  const weekTotal=last7.reduce((a,d)=>a+d.count,0);
+                  const lastWeekTotal=log.filter(x=>{const d=new Date(now);d.setDate(d.getDate()-14);const d2=new Date(now);d2.setDate(d2.getDate()-7);return x.completedAt>=d.toISOString().slice(0,10)&&x.completedAt<d2.toISOString().slice(0,10);}).length;
+                  const activeDays=last7.filter(d=>d.count>0).length;
+                  const topCat=CATS.map(c=>({...c,count:last7.reduce((a,d)=>a+log.filter(x=>x.completedAt===d.date&&x.category===c.id).length,0)})).filter(c=>c.count>0).sort((a,b)=>b.count-a.count)[0];
+                  const diff=weekTotal-lastWeekTotal;
+                  return(
+                    <div style={{margin:"16px 16px 0",background:T.text,borderRadius:18,padding:"16px 18px"}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+                        <div style={{fontSize:9,fontWeight:700,letterSpacing:2,color:darkMode?"#444":"#555",textTransform:"uppercase"}}>This week's recap</div>
+                        <div style={{fontSize:9,color:darkMode?"#444":"#555"}}>{new Date(now).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}</div>
+                      </div>
+                      <div style={{display:"flex",alignItems:"baseline",gap:6,marginBottom:12}}>
+                        <div style={{fontFamily:"'Nunito',sans-serif",fontSize:40,fontWeight:900,color:T.bg,lineHeight:1}}>{weekTotal}</div>
+                        <div style={{fontSize:13,color:darkMode?"#777":"#888"}}>tasks done this week</div>
+                      </div>
+                      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6,marginBottom:12}}>
+                        <div style={{background:darkMode?"#1a1a1a":"#1a1a1a",borderRadius:10,padding:"8px 10px"}}>
+                          <div style={{fontFamily:"'Nunito',sans-serif",fontSize:14,fontWeight:900,color:"#12c6ff",lineHeight:1}}>{fmtMins(thisWeekMins)}</div>
+                          <div style={{fontSize:9,color:"#555",marginTop:3}}>focused</div>
+                        </div>
+                        <div style={{background:darkMode?"#1a1a1a":"#1a1a1a",borderRadius:10,padding:"8px 10px"}}>
+                          <div style={{fontFamily:"'Nunito',sans-serif",fontSize:14,fontWeight:900,color:"#4CAF50",lineHeight:1}}>{activeDays}/7</div>
+                          <div style={{fontSize:9,color:"#555",marginTop:3}}>active days</div>
+                        </div>
+                        <div style={{background:darkMode?"#1a1a1a":"#1a1a1a",borderRadius:10,padding:"8px 10px"}}>
+                          <div style={{fontFamily:"'Nunito',sans-serif",fontSize:14,fontWeight:900,color:"#D4A843",lineHeight:1,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{topCat?topCat.label:"—"}</div>
+                          <div style={{fontSize:9,color:"#555",marginTop:3}}>top category</div>
+                        </div>
+                      </div>
+                      <div style={{display:"flex",alignItems:"center",gap:6,paddingTop:10,borderTop:`1px solid ${darkMode?"#222":"#222"}`}}>
+                        <div style={{width:5,height:5,borderRadius:"50%",background:"#12c6ff",flexShrink:0}}/>
+                        <div style={{fontSize:11,color:darkMode?"#666":"#666",fontStyle:"italic"}}>
+                          {weekTotal===0?"Nothing yet this week — today's a great day to start."
+                            :diff>0?`Up ${diff} from last week. Keep building.`
+                            :diff<0?`Down ${Math.abs(diff)} from last week. Time to push.`
+                            :"Same as last week. Time to push further."}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Stats rows */}
+                <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",padding:"16px 20px 6px"}}>Stats</div>
+                {[
+                  {label:"Tasks done",sub:"all time",val:total,valColor:T.text},
+                  {label:"Focus time",sub:"total logged",val:fmtMins(focusMinsForPeriod("total")),valColor:T.text,extra:focusPctChange!==null?<span style={{background:focusPctChange>=0?(darkMode?"#0d2a0d":"#e8f8e8"):(darkMode?"#2a0d0d":"#fde8e8"),borderRadius:20,padding:"3px 8px",fontSize:10,fontWeight:700,color:focusPctChange>=0?"#2a7a2a":"#c0392b",marginLeft:8}}>{focusPctChange>=0?"↑":"↓"}{Math.abs(focusPctChange)}%</span>:null},
+                  {label:"Best streak",sub:"personal best",val:streak.longest,valColor:"#D4A843"},
+                  {label:"Avg. to act",sub:"days to start",val:`${avgWait<1?"<1":Math.round(avgWait)}d`,valColor:avgWait>2?"#E05B2D":T.text},
+                  {label:"Commitments kept",sub:"with intention",val:keptCommitments,valColor:"#9B7DD4"},
+                ].map((s,i,arr)=>(
+                  <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"13px 20px",borderBottom:i<arr.length-1?`1px solid ${T.border}`:"none"}}>
+                    <div>
+                      <div style={{fontSize:12,fontWeight:600,color:T.text}}>{s.label}</div>
+                      <div style={{fontSize:10,color:T.muted,marginTop:1}}>{s.sub}</div>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center"}}>
+                      <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:900,color:s.valColor,lineHeight:1}}>{s.val}</div>
+                      {s.extra||null}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Heatmap — current month, Sun→Sat */}
+                <div style={{padding:"16px 20px 4px"}}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+                    <div style={{fontSize:9,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase"}}>Activity — tasks per day</div>
+                    <div style={{fontSize:9,color:T.muted}}>{new Date(now).toLocaleDateString("en-US",{month:"long",year:"numeric"})}</div>
+                  </div>
+                  {/* Day labels Sun→Sat */}
+                  <div style={{display:"flex",gap:4,marginBottom:4}}>
+                    {["S","M","T","W","T","F","S"].map((d,i)=>(
+                      <div key={i} style={{width:32,fontSize:9,fontWeight:700,color:T.muted,textAlign:"center",flexShrink:0}}>{d}</div>
+                    ))}
+                  </div>
+                  {/* Calendar grid */}
+                  {(()=>{
+                    const year=now.getFullYear();
+                    const month=now.getMonth();
+                    const daysInMonth=new Date(year,month+1,0).getDate();
+                    const firstDow=new Date(year,month,1).getDay(); // 0=Sun
+                    const cells=[];
+                    // Empty cells before month start
+                    for(let i=0;i<firstDow;i++) cells.push(null);
+                    for(let d=1;d<=daysInMonth;d++) cells.push(d);
+                    // Pad to complete last row
+                    while(cells.length%7!==0) cells.push(null);
+                    const weeks=[];
+                    for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
+                    return(
+                      <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                        {weeks.map((week,wi)=>(
+                          <div key={wi} style={{display:"flex",gap:4}}>
+                            {week.map((day,di)=>{
+                              if(!day) return <div key={di} style={{width:32,height:32,flexShrink:0}}/>;
+                              const ds=`${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+                              const count=log.filter(x=>x.completedAt===ds).length;
+                              const isToday=ds===todayStr();
+                              const isFuture=new Date(ds)>now;
+                              const bg=isFuture?(darkMode?"#1a1a1a":T.bg):count===0?(darkMode?"#2a2a2a":"#ece8de"):count===1?"#7dd8ee":count===2?"#12c6ff":"#0090bb";
+                              return(
+                                <div key={di} style={{width:32,height:32,borderRadius:8,background:bg,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,outline:isToday?"2px solid #12c6ff":"none",outlineOffset:1.5,opacity:isFuture?.25:1}}>
+                                  <span style={{fontSize:10,fontWeight:isToday?800:500,color:isToday?"#12c6ff":count>0?"#fff":T.muted}}>{day}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                  {/* Legend */}
+                  <div style={{display:"flex",alignItems:"center",gap:5,marginTop:10,justifyContent:"flex-end"}}>
+                    <span style={{fontSize:9,color:T.muted}}>0</span>
+                    {[darkMode?"#2a2a2a":"#ece8de","#7dd8ee","#12c6ff","#0090bb"].map((c,i)=>(
+                      <div key={i} style={{width:12,height:12,borderRadius:3,background:c}}/>
+                    ))}
+                    <span style={{fontSize:9,color:T.muted}}>3+</span>
+                  </div>
                 </div>
-              </button>
-              {historyExpanded&&(
-                <div style={{marginTop:14}}>
-                  {recent.length===0
-                    ? <div style={{color:T.muted,fontSize:13}}>Complete something first!</div>
-                    : <div style={{display:"flex",flexDirection:"column",gap:9}}>
-                        {[...log].reverse().map((entry,i)=>{
-                          const waited=daysBetween(entry.addedAt,entry.completedAt);
-                          return(
-                            <div key={entry.id} style={{display:"flex",alignItems:"flex-start",gap:11,paddingBottom:12,borderBottom:i<log.length-1?`1px solid ${T.border}`:"none"}}>
-                              <div style={{width:34,height:34,borderRadius:11,background:darkMode?"#252525":"#F4EFE8",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:1}}>
-                                <CatIcon id={entry.category} size={15} color={T.sub}/>
+
+                {/* Growth insight */}
+                <div style={{...card({margin:"12px 16px 16px"}),background:T.text,border:"none"}}>
+                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}>
+                    <div style={{width:6,height:6,borderRadius:"50%",background:"#12c6ff"}}/>
+                    <div style={{fontSize:9,fontWeight:700,letterSpacing:2,color:darkMode?"#444":"#555",textTransform:"uppercase"}}>Your Growth Insight</div>
+                  </div>
+                  <div style={{fontSize:13,color:T.bg,lineHeight:1.75,fontStyle:"italic"}}>
+                    {(()=>{
+                      const weekTotal=last7.reduce((a,d)=>a+d.count,0);
+                      const activeDays=last7.filter(d=>d.count>0).length;
+                      if(total===0) return `Hey ${userName}, nothing logged yet — but you're here. That already puts you ahead.`;
+                      if(weekTotal===0&&total>0) return `${userName}, you've done ${total} tasks total but nothing this week. Time to wake that streak back up.`;
+                      if(p3done>0&&!tacklesHighFirst&&p3wait>2) return `${userName}, your high priority tasks sit for ${Math.round(p3wait)} days on average. You're doing the easy stuff first. Let's flip that.`;
+                      if(p3done>0&&tacklesHighFirst&&p3wait<1) return `You tackle high-priority tasks in under a day on average, ${userName}. That's the discipline. Keep it.`;
+                      if(activeDays===7) return `7 days straight, ${userName}. You don't just have goals — you have a system.`;
+                      if(bestDay.count>0) return `${bestDay.dayFull||bestDay.day} is your best day — ${bestDay.count} tasks on average. Whatever you do that day, do more of it.`;
+                      return avgWait>1.5?`Tasks sit for ~${Math.round(avgWait)} days before you tackle them. You can go faster, ${userName}.`:`You're moving fast, ${userName}. Tasks barely settle before you're done.`;
+                    })()}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ════ ACTIVITY TAB ════ */}
+            {profileTab==="activity"&&(
+              <div>
+
+                {/* Tasks completed chart */}
+                <div style={{padding:"16px 20px 0"}}>
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+                    <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase"}}>Tasks Completed</div>
+                    <div style={{display:"flex",gap:6}}>
+                      {[{v:"week",l:"7D"},{v:"month",l:"30D"},{v:"year",l:"Year"}].map(({v,l})=>(
+                        <button key={v} onClick={()=>setChartView(v)}
+                          style={{background:chartView===v?T.text:"transparent",color:chartView===v?T.bg:T.muted,border:`1.5px solid ${chartView===v?T.text:T.border}`,borderRadius:100,padding:"5px 14px",fontSize:11,fontWeight:700,cursor:"pointer",transition:"all .15s",fontFamily:"'DM Sans',sans-serif"}}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Fixed height chart container */}
+                  <div style={{height:100,display:"flex",alignItems:"flex-end",gap:chartView==="year"?3:chartView==="month"?16:5,marginBottom:6}}>
+                    {chartView==="week"&&last7.map(d=>{
+                      const h=d.count===0?2:Math.max(6,Math.round((d.count/maxBar)*88));
+                      return(
+                        <div key={d.date} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:0}}>
+                          {d.count>0&&<div style={{fontSize:9,fontWeight:700,color:d.date===todayStr()?"#12c6ff":T.sub,marginBottom:3}}>{d.count}</div>}
+                          <div style={{width:"100%",height:h,background:d.date===todayStr()?"#12c6ff":T.text,opacity:d.count===0?.12:1,borderRadius:"3px 3px 0 0",transition:"height .4s ease"}}/>
+                        </div>
+                      );
+                    })}
+                    {chartView==="month"&&(()=>{
+                      const weeks=Array.from({length:4},(_,i)=>{
+                        const wEnd=new Date(now); wEnd.setDate(now.getDate()-(i*7));
+                        const wStart=new Date(wEnd); wStart.setDate(wEnd.getDate()-6);
+                        const count=log.filter(x=>x.completedAt>=wStart.toISOString().slice(0,10)&&x.completedAt<=wEnd.toISOString().slice(0,10)).length;
+                        return{label:`W${4-i}`,count,isCurrent:i===0};
+                      }).reverse();
+                      const maxC=Math.max(...weeks.map(w=>w.count),1);
+                      return weeks.map((w,i)=>{
+                        const h=w.count===0?2:Math.max(6,Math.round((w.count/maxC)*88));
+                        return(
+                          <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:0}}>
+                            {w.count>0&&<div style={{fontSize:10,fontWeight:700,color:w.isCurrent?"#12c6ff":T.sub,marginBottom:3}}>{w.count}</div>}
+                            <div style={{width:"100%",height:h,background:w.isCurrent?"#12c6ff":T.text,opacity:w.count===0?.12:1,borderRadius:"4px 4px 0 0",transition:"height .4s ease"}}/>
+                          </div>
+                        );
+                      });
+                    })()}
+                    {chartView==="year"&&(()=>{
+                      const months12=Array.from({length:12},(_,i)=>{
+                        const year=new Date(now).getFullYear();
+                        const d=new Date(year, i, 1);
+                        const label=d.toLocaleDateString("en-US",{month:"short"}).slice(0,1);
+                        const count=log.filter(x=>{const xd=new Date(x.completedAt);return xd.getFullYear()===year&&xd.getMonth()===i;}).length;
+                        const isThisMonth=new Date().getFullYear()===year&&new Date().getMonth()===i;
+                        return{label,count,isThisMonth,month:i};
+                      });
+                      const maxC=Math.max(...months12.map(m=>m.count),1);
+                      const bestMonth=months12.reduce((a,b)=>b.count>a.count?b:a,{label:"—",count:0});
+                      return months12.map((m,i)=>{
+                        const h=m.count===0?2:Math.max(4,Math.round((m.count/maxC)*88));
+                        return(
+                          <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:0}}>
+                            {m.count>0&&<div style={{fontSize:9,fontWeight:700,color:m.isThisMonth?"#12c6ff":T.sub,marginBottom:2}}>{m.count}</div>}
+                            <div style={{width:"100%",height:h,background:m.isThisMonth?"#12c6ff":m.count===bestMonth.count&&bestMonth.count>0?"#D4A843":T.text,opacity:m.count===0?.12:1,borderRadius:"2px 2px 0 0",transition:"height .4s ease"}}/>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+
+                  {/* X-axis labels */}
+                  <div style={{display:"flex",gap:chartView==="year"?3:chartView==="month"?16:5,marginBottom:16,borderTop:`1px solid ${T.border}`,paddingTop:5}}>
+                    {chartView==="week"&&last7.map(d=>(
+                      <div key={d.date} style={{flex:1,textAlign:"center",fontSize:9,fontWeight:700,color:d.date===todayStr()?"#12c6ff":T.muted}}>{d.day}</div>
+                    ))}
+                    {chartView==="month"&&(()=>{
+                      const weeks=Array.from({length:4},(_,i)=>({label:`W${4-i}`,isCurrent:i===0})).reverse();
+                      return weeks.map((w,i)=><div key={i} style={{flex:1,textAlign:"center",fontSize:10,fontWeight:700,color:w.isCurrent?"#12c6ff":T.muted}}>{w.label}</div>);
+                    })()}
+                    {chartView==="year"&&(()=>{
+                      const months12=Array.from({length:12},(_,i)=>{
+                        const year=new Date(now).getFullYear();
+                        const d=new Date(year, i, 1);
+                        const isThisMonth=new Date().getFullYear()===year&&new Date().getMonth()===i;
+                        return{label:d.toLocaleDateString("en-US",{month:"short"}).slice(0,1),isThisMonth};
+                      });
+                      return months12.map((m,i)=><div key={i} style={{flex:1,textAlign:"center",fontSize:8,fontWeight:700,color:m.isThisMonth?"#12c6ff":T.muted}}>{m.label}</div>);
+                    })()}
+                  </div>
+                </div>
+
+                <div style={{height:1,background:T.border}}/>
+
+                {/* What you work on — with filter */}
+                {catCounts.length>0&&(
+                  <>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px 8px"}}>
+                      <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase"}}>What You Work On</div>
+                      <div style={{display:"flex",gap:2}}>
+                        {["all","week","month"].map(v=>(
+                          <button key={v} onClick={()=>setCatView(v)} style={{background:catView===v?T.text:"transparent",color:catView===v?T.bg:T.muted,border:`1px solid ${catView===v?T.text:T.border}`,borderRadius:100,padding:"3px 9px",fontSize:9,fontWeight:700,cursor:"pointer",textTransform:"uppercase",letterSpacing:.5,transition:"all .15s"}}>
+                            {v==="all"?"All":v==="week"?"7d":"30d"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    {(()=>{
+                      const filtered = catView==="all" ? log : catView==="week"
+                        ? log.filter(x=>{const d=new Date(now);d.setDate(d.getDate()-6);return x.completedAt>=d.toISOString().slice(0,10);})
+                        : log.filter(x=>{const d=new Date(now);d.setDate(d.getDate()-29);return x.completedAt>=d.toISOString().slice(0,10);});
+                      const filtTotal = filtered.length||1;
+                      const filtCats = CATS.map(c=>({...c,count:filtered.filter(x=>x.category===c.id).length})).filter(c=>c.count>0).sort((a,b)=>b.count-a.count);
+                      const catColors = {work:"#5B9BD5",health:"#D46060",learning:"#D4A843",life:"#4CAF50",creative:"#9B7DD4",social:"#FF6B35"};
+                      // Largest remainder method — guarantees exactly 100%
+                      const exactPcts = filtCats.map(c=>(c.count/filtTotal)*100);
+                      const floored = exactPcts.map(p=>Math.floor(p));
+                      const remainders = exactPcts.map((p,i)=>({i,r:p-floored[i]})).sort((a,b)=>b.r-a.r);
+                      const deficit = 100 - floored.reduce((a,b)=>a+b,0);
+                      const pcts = [...floored];
+                      remainders.slice(0,deficit).forEach(({i})=>pcts[i]++);
+                      return filtCats.length===0
+                        ? <div style={{fontSize:12,color:T.muted,padding:"8px 20px 16px"}}>No tasks in this period.</div>
+                        : filtCats.map((c,i)=>(
+                            <div key={c.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 20px",borderBottom:i<filtCats.length-1?`1px solid ${T.border}`:"none"}}>
+                              <div style={{width:8,height:8,borderRadius:"50%",background:catColors[c.id]||"#888",flexShrink:0}}/>
+                              <div style={{flex:1}}>
+                                <div style={{fontSize:13,fontWeight:600,color:T.text}}>{c.label}</div>
+                                <div style={{fontSize:10,color:T.muted,marginTop:1}}>{c.count} task{c.count!==1?"s":""}</div>
                               </div>
+                              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                                <div style={{width:56,height:3,background:T.border,borderRadius:2,overflow:"hidden"}}>
+                                  <div style={{height:"100%",width:`${pcts[i]}%`,background:catColors[c.id]||"#888",borderRadius:2}}/>
+                                </div>
+                                <span style={{fontSize:11,color:T.muted,fontWeight:600,minWidth:28,textAlign:"right"}}>{pcts[i]}%</span>
+                              </div>
+                            </div>
+                          ));
+                    })()}
+                    <div style={{height:1,background:T.border}}/>
+                  </>
+                )}
+
+                {/* Best Day + Longest Session */}
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",padding:"0 20px"}}>
+                  <div style={{padding:"14px 0",borderRight:`1px solid ${T.border}`}}>
+                    <div style={{fontSize:10,color:T.lbl,fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:6}}>Best Day</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:26,fontWeight:900,color:T.text,lineHeight:1}}>{bestDay.dayFull||bestDay.day}</div>
+                    <div style={{fontSize:11,color:T.muted,marginTop:4}}>{bestDay.count>0?`${bestDay.count} tasks avg`:"no data yet"}</div>
+                  </div>
+                  <div style={{padding:"14px 0 14px 16px"}}>
+                    <div style={{fontSize:10,color:T.lbl,fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:6}}>Longest Session</div>
+                    <div style={{fontFamily:"'Nunito',sans-serif",fontSize:26,fontWeight:900,color:longestSessionMins>0?"#12c6ff":T.muted,lineHeight:1}}>
+                      {longestSessionMins>0?fmtMins(longestSessionMins):"—"}
+                    </div>
+                    <div style={{fontSize:11,color:T.muted,marginTop:4}}>{longestSessionMins>0?"your longest focus block":"log a session to track"}</div>
+                  </div>
+                </div>
+
+                <div style={{height:1,background:T.border}}/>
+
+                {/* Priority Breakdown */}
+                <div style={{padding:"16px 20px 14px"}}>
+                  <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",marginBottom:12}}>Priority Breakdown</div>
+                  <div style={{display:"flex",gap:10,marginBottom:10}}>
+                    {priorityDist.map(({p,count})=>{
+                      const pr=PRIORITY[p];
+                      const pct=total>0?Math.round((count/total)*100):0;
+                      return(
+                        <div key={p} style={{flex:1}}>
+                          <div style={{height:4,background:T.border,borderRadius:100,overflow:"hidden",marginBottom:8}}>
+                            <div style={{height:"100%",width:`${pct}%`,background:pr.color,borderRadius:100,transition:"width .8s ease"}}/>
+                          </div>
+                          <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:900,color:pr.color,lineHeight:1}}>{count}</div>
+                          <div style={{fontSize:10,color:T.muted,marginTop:3}}>{pr.label} (P{p})</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div style={{height:1,background:T.border}}/>
+
+                {/* Priority speed */}
+                <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",padding:"16px 20px 10px"}}>Priority Speed</div>
+                <div style={{padding:"0 20px 16px"}}>
+                  {[
+                    {label:"High",p:3,color:"#E05B2D",wait:p3wait,count:p3done},
+                    {label:"Med",p:2,color:"#D4A843",wait:p2wait,count:p2done},
+                    {label:"Low",p:1,color:"#888",wait:p1wait,count:p1done},
+                  ].map(({label,color,wait,count},i,arr)=>(
+                    <div key={label} style={{display:"flex",alignItems:"center",gap:10,marginBottom:i<arr.length-1?10:0}}>
+                      <span style={{fontSize:9,fontWeight:700,color,minWidth:24}}>{label}</span>
+                      <div style={{flex:1,height:3,background:T.border,borderRadius:2,overflow:"hidden"}}>
+                        <div style={{height:"100%",width:count>0?`${Math.min(100,Math.round((wait/7)*100))}%`:"0%",background:color,borderRadius:2}}/>
+                      </div>
+                      <span style={{fontSize:11,fontWeight:700,color:T.text,minWidth:32,textAlign:"right"}}>{count>0?`${Math.round(wait*10)/10}d`:"—"}</span>
+                    </div>
+                  ))}
+                  <div style={{fontSize:10,color:T.muted,marginTop:10}}>
+                    {fastestPriority==="high"?"high priority moves fastest":fastestPriority==="medium"?"medium priority moves fastest — consider tackling highs sooner":"low priority moves fastest — highs and meds are sitting too long"}
+                  </div>
+                </div>
+
+                <div style={{height:1,background:T.border}}/>
+
+                {/* What almost stopped you */}
+                {frictionLog.length>0&&(
+                  <>
+                    <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase",padding:"16px 20px 8px"}}>What Almost Stopped You</div>
+                    <div style={{padding:"0 20px",marginBottom:4}}>
+                      <div style={{fontSize:12,color:T.sub,lineHeight:1.6,marginBottom:12}}>
+                        <strong style={{color:T.text}}>{frictionLog.length}</strong> obstacle{frictionLog.length!==1?"s":""} logged — and pushed through every one.
+                      </div>
+                      {(()=>{
+                        const words=frictionLog.flatMap(f=>f.text.toLowerCase().split(/\s+/)).filter(w=>w.length>3&&!["that","this","with","just","like","from","they","have","what","when","were","then","than","been","will","your","more","also","into","over","some","such","only","very","back","even","want","kept","keep","felt","feel","made","make","before","always","every","start","started"].includes(w));
+                        const freq={};words.forEach(w=>{freq[w]=(freq[w]||0)+1;});
+                        const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,4);
+                        return top.length>0?(
+                          <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:12}}>
+                            {top.map(([word,count])=>(
+                              <div key={word} style={{background:darkMode?"#252525":"#F4EFE8",borderRadius:100,padding:"4px 12px",display:"flex",alignItems:"center",gap:5}}>
+                                <span style={{fontSize:12,fontWeight:600,color:T.text}}>{word}</span>
+                                <span style={{fontSize:9,color:T.muted,fontWeight:700}}>×{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ):null;
+                      })()}
+                    </div>
+                    {[...frictionLog].reverse().slice(0,5).map((f,i)=>(
+                      <div key={i} style={{display:"flex",alignItems:"flex-start",gap:12,padding:"10px 20px",borderTop:`1px solid ${T.border}`}}>
+                        <div style={{width:6,height:6,borderRadius:"50%",background:"#12c6ff",flexShrink:0,marginTop:5}}/>
+                        <div style={{flex:1}}>
+                          <div style={{fontSize:13,color:T.text,lineHeight:1.5,fontStyle:"italic"}}>"{f.text}"</div>
+                          {f.task&&<div style={{fontSize:10,color:T.muted,marginTop:2}}>while doing: {f.task}</div>}
+                          <div style={{fontSize:10,color:T.muted,marginTop:1}}>{formatDate(f.date)}</div>
+                        </div>
+                      </div>
+                    ))}
+                    <div style={{height:1,background:T.border,marginTop:4}}/>
+                  </>
+                )}
+
+                {/* Completion history */}
+                <div>
+                  <button onClick={()=>setHistoryExpanded(e=>!e)}
+                    style={{width:"100%",background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 20px 12px"}}>
+                    <div style={{fontSize:10,fontWeight:700,letterSpacing:2,color:T.lbl,textTransform:"uppercase"}}>Completion History</div>
+                    <div style={{display:"flex",alignItems:"center",gap:6}}>
+                      <span style={{fontSize:11,color:T.sub,fontWeight:600}}>{log.length} tasks</span>
+                      <div style={{transform:historyExpanded?"rotate(90deg)":"rotate(0deg)",transition:"transform .25s"}}>
+                        <Icon name="arrow" size={15} color={T.sub}/>
+                      </div>
+                    </div>
+                  </button>
+                  {historyExpanded&&(
+                    log.length===0
+                      ? <div style={{color:T.muted,fontSize:13,padding:"0 20px 16px"}}>Complete something first!</div>
+                      : [...log].reverse().map((entry,i)=>{
+                          const waited=daysBetween(entry.addedAt,entry.completedAt);
+                          const catColor={work:"#5B9BD5",health:"#D46060",learning:"#D4A843",life:"#4CAF50",creative:"#9B7DD4",social:"#FF6B35"}[entry.category]||"#888";
+                          return(
+                            <div key={entry.id} style={{display:"flex",alignItems:"flex-start",gap:12,padding:"10px 20px",borderTop:`1px solid ${T.border}`}}>
+                              <div style={{width:3,height:36,borderRadius:2,background:catColor,flexShrink:0,marginTop:2}}/>
                               <div style={{flex:1,overflow:"hidden"}}>
                                 <div style={{fontSize:13,fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:T.text}}>{entry.text}</div>
-                                <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2,flexWrap:"wrap"}}>
+                                <div style={{display:"flex",alignItems:"center",gap:6,marginTop:3,flexWrap:"wrap"}}>
                                   <span className="p-badge" style={{background:darkMode?PRIORITY[entry.priority||2].darkBg:PRIORITY[entry.priority||2].bg,color:PRIORITY[entry.priority||2].color}}>{PRIORITY[entry.priority||2].label}</span>
-                                  <span style={{fontSize:11,color:T.muted}}>{formatDate(entry.completedAt)} · {waited===0?"same day":`waited ${waited}d`}</span>
+                                  <span style={{fontSize:10,color:T.muted}}>{formatDate(entry.completedAt)} · {waited===0?"same day":`waited ${waited}d`}</span>
+                                  {entry.focusMins>0&&<span style={{fontSize:10,color:"#12c6ff",fontWeight:600}}>{fmtMins(entry.focusMins)}</span>}
                                 </div>
                                 {entry.commitment&&(
-                                  <div style={{marginTop:6,display:"flex",alignItems:"flex-start",gap:6,background:darkMode?"#1A2818":"#EFF8EC",borderRadius:8,padding:"6px 10px"}}>
-                                    <Icon name="check" size={11} color={darkMode?"#6BAA60":"#4A8A40"} strokeWidth={2.5}/>
-                                    <span style={{fontSize:11,color:darkMode?"#7ABB70":"#3A6A34",fontStyle:"italic",lineHeight:1.5}}>"{entry.commitment}"</span>
-                                  </div>
+                                  <div style={{marginTop:5,fontSize:11,color:darkMode?"#7ABB70":"#3A6A34",fontStyle:"italic",background:darkMode?"#1A2818":"#EFF8EC",borderRadius:6,padding:"4px 8px"}}>"{entry.commitment}"</div>
                                 )}
-                              </div>
-                              <div style={{width:22,height:22,borderRadius:"50%",background:darkMode?"#1A3A1A":"#E8F8EE",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:1}}>
-                                <Icon name="check" size={12} color="#4CAF50" strokeWidth={2.8}/>
                               </div>
                             </div>
                           );
-                        })}
-                      </div>
-                  }
+                        })
+                  )}
                 </div>
-              )}
-            </div>
+
+              </div>
+            )}
+
           </div>
         )}
 
@@ -1567,7 +1986,7 @@ export default function JustGo() {
 
             <div style={card({marginBottom:14})}>
               <div style={lbl}>Send a Suggestion</div>
-              <div style={{fontSize:13,color:T.sub,marginBottom:12,lineHeight:1.6}}>Have an idea that would make Just Go better? Tell us — we read every single one.</div>
+              <div style={{fontSize:13,color:T.sub,marginBottom:12,lineHeight:1.6}}>Have an idea that would make Zenr better? Tell us — we read every single one.</div>
               {suggestionSent?(
                 <div style={{textAlign:"center",padding:"16px 0"}}>
                   <div style={{fontSize:28,marginBottom:8}}>✉️</div>
@@ -1580,7 +1999,7 @@ export default function JustGo() {
                   <textarea value={suggestion} onChange={e=>setSuggestion(e.target.value)} placeholder="e.g. I wish there was a way to set recurring tasks…" rows={4}
                     style={{border:`1.5px solid ${T.inputBorder}`,borderRadius:16,padding:"12px 16px",fontFamily:"'DM Sans',sans-serif",fontSize:14,background:T.input,color:T.text,outline:"none",width:"100%",resize:"none",transition:"border-color .2s"}}/>
                   <button style={btnP({width:"100%",justifyContent:"center",marginTop:10,opacity:suggestion.trim()?1:.5})} disabled={!suggestion.trim()}
-                    onClick={()=>{const subject=encodeURIComponent("Just Go App Suggestion");const body=encodeURIComponent(`Hi,\n\nHere's my suggestion for Just Go:\n\n${suggestion}\n\n— ${userName}`);window.open(`mailto:hello@justgoapp.com?subject=${subject}&body=${body}`);setSuggestionSent(true);}}>
+                    onClick={()=>{const subject=encodeURIComponent("Zenr App Suggestion");const body=encodeURIComponent(`Hi,\n\nHere's my suggestion for Zenr:\n\n${suggestion}\n\n— ${userName}`);window.open(`mailto:hello@zenrapp.com?subject=${subject}&body=${body}`);setSuggestionSent(true);}}>
                     <Icon name="social" size={15} color={T.btnPtext}/> Send suggestion
                   </button>
                 </>
@@ -1590,7 +2009,7 @@ export default function JustGo() {
             <div style={card({marginBottom:14})}>
               <div style={lbl}>About</div>
               <div style={{display:"flex",flexDirection:"column",gap:10}}>
-                {[{label:"App",val:"Just Go"},{label:"Version",val:"1.0.0 (beta)"},{label:"Made for",val:"People who struggle to start"}].map((r,i)=>(
+                {[{label:"App",val:"Zenr"},{label:"Version",val:"1.0.0 (beta)"},{label:"Made for",val:"People who struggle to start"}].map((r,i)=>(
                   <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",paddingBottom:i<2?10:0,borderBottom:i<2?`1px solid ${T.border}`:"none"}}>
                     <span style={{fontSize:13,color:T.sub}}>{r.label}</span>
                     <span style={{fontSize:13,fontWeight:600,color:T.text}}>{r.val}</span>
@@ -1606,9 +2025,7 @@ export default function JustGo() {
               </button>
               <button style={{...btnS({width:"100%",justifyContent:"center"}),color:"#D46060",borderColor:"#D46060"}} onClick={()=>{
                 if(window.confirm("Reset all your data? This can't be undone.")){
-                  ["jg_userName","jg_persona","jg_blocker","jg_workStyle","jg_listStyle","jg_peakTime","jg_screen","jg_tasks","jg_log","jg_streak","jg_darkMode","jg_frictionLog","jg_profilePhoto","jg_bestTime","jg_customDuration"].forEach(k=>localStorage.removeItem(k));
-                  setLog([]);setTasks([]);setStreak({current:0,longest:0,lastDate:null});setFrictionLog([]);setTodayTask(null);setProfilePhoto(null);setBestTime(null);
-                  setScreen("onboarding");setStep(0);setPersona(null);setBlocker(null);setWorkStyle(null);setListStyle(null);setPeakTime(null);setUserName("");
+                  setLog([]);setTasks([]);setStreak({current:0,longest:0,lastDate:null});setFrictionLog([]);setTodayTask(null);localStorage.removeItem("zenr_state");
                   buddy("Fresh start. Let's build something better.");
                 }
               }}>Reset all data</button>
@@ -1617,7 +2034,7 @@ export default function JustGo() {
         )}
 
         {showConfetti && Array.from({length:40},(_,i)=>{
-          const colors=["#FF6B35","#4CAF50","#5B9BD5","#D4A843","#9B7DD4","#D46060","#F6F1EA"];
+          const colors=["#12c6ff","#000000","#ebe7d4","#4CAF50","#9B7DD4","#fff9f9","#0099cc"];
           const left = Math.random()*100;
           const delay = Math.random()*0.8;
           const dur = 1.8+Math.random()*1.2;
@@ -1628,8 +2045,8 @@ export default function JustGo() {
 
         {screen==="timer"&&(()=>{
           const cat = todayTask?.category||"work";
-          const catColors = {work:"#5B9BD5",health:"#D46060",learning:"#D4A843",life:"#4CAF50",creative:"#9B7DD4",social:"#FF6B35"};
-          const ringColor = seconds<30?"#FF6B35":seconds<customDuration*.25?"#D4A843":(catColors[cat]||"#5B9BD5");
+          const catColors = {work:"#5B9BD5",health:"#D46060",learning:"#D4A843",life:"#4CAF50",creative:"#9B7DD4",social:"#12c6ff"};
+          const ringColor = seconds<30?"#12c6ff":seconds<customDuration*.25?"#D4A843":(catColors[cat]||"#5B9BD5");
           const bgColor = darkMode?"#252525":{work:"#E8F4FD",health:"#FDE8E8",learning:"#FDF6E8",life:"#E8F8EE",creative:"#EEE8FD",social:"#FFF0E8"}[cat]||"#F4EFE8";
           const pct = seconds/customDuration;
           const r = 100;
@@ -1637,7 +2054,7 @@ export default function JustGo() {
           return(
             <div className="pop-in" style={{textAlign:"center",paddingTop:40,paddingBottom:32}}>
               <div style={{fontSize:10,color:T.muted,fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:10}}>Focus Sprint</div>
-              <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:30,fontWeight:400,color:T.text,marginBottom:28,lineHeight:1.1,letterSpacing:.5,maxWidth:280,margin:"0 auto 28px"}}>{todayTask?.text}</div>
+              <div style={{fontFamily:"'Nunito',sans-serif",fontSize:22,fontWeight:800,color:T.text,marginBottom:28,lineHeight:1.2,maxWidth:280,margin:"0 auto 28px",textAlign:"center"}}>{todayTask?.text}</div>
               <div style={{position:"relative",width:240,height:240,margin:"0 auto 14px"}}>
                 <div style={{position:"absolute",inset:20,borderRadius:"50%",background:bgColor,transition:"background .5s"}}/>
                 <svg width="240" height="240" style={{position:"absolute",inset:0,transform:"rotate(-90deg)"}}>
@@ -1648,7 +2065,7 @@ export default function JustGo() {
                   <div style={{opacity:.7}}>
                     <Icon name={{work:"work",health:"health",learning:"book",life:"home",creative:"creative",social:"social"}[cat]||"work"} size={32} color={ringColor} strokeWidth={1.5}/>
                   </div>
-                  <div style={{fontFamily:"'Nunito',sans-serif",fontSize:44,fontWeight:800,color:seconds<30?"#FF6B35":T.text,lineHeight:1,transition:"color .5s"}}>{fmt(seconds)}</div>
+                  <div style={{fontFamily:"'Nunito',sans-serif",fontSize:44,fontWeight:800,color:seconds<30?"#12c6ff":T.text,lineHeight:1,transition:"color .5s"}}>{fmt(seconds)}</div>
                   <div style={{fontSize:10,color:T.muted,fontWeight:700,letterSpacing:1}}>REMAINING</div>
                 </div>
                 {[0,60,120,180,240,300].map((deg,i)=>(
@@ -1656,7 +2073,13 @@ export default function JustGo() {
                 ))}
               </div>
               <div style={{fontSize:13,color:T.muted,marginBottom:28,height:20}}>
-                {pct>=.75?"Just getting started — stay with it.":pct>=.5?"Making progress — keep going.":pct>=.25?"More than halfway — don't stop now!":"Almost done — finish strong! 💪"}
+                {(()=>{
+                  if(pct>=.9) return "just getting started — stay with it.";
+                  if(pct>=.75) return "you're in the zone now. don't break it.";
+                  if(pct>=.5) return "halfway there. the hard part is behind you.";
+                  if(pct>=.25) return "almost done — this is where it counts. 💪";
+                  return "finish strong. you're so close.";
+                })()}
               </div>
               <button style={btnP({width:"100%",justifyContent:"center",marginBottom:10,background:"#4CAF50",fontSize:15})} onClick={markDoneEarly}>
                 <Icon name="check" size={17} color="white" strokeWidth={2.5}/> Task Complete — Mark Done
@@ -1673,7 +2096,7 @@ export default function JustGo() {
             <div style={{width:80,height:80,borderRadius:"50%",overflow:"hidden",border:`2px solid ${T.border}`,margin:"0 auto 16px",display:"flex",alignItems:"center",justifyContent:"center",background:darkMode?"#252525":T.bg}}>
               {profilePhoto
                 ? <img src={profilePhoto} alt="you" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
-                : <Icon name="party" size={40} color="#FF6B35" strokeWidth={1.6}/>
+                : <Icon name="party" size={40} color="#12c6ff" strokeWidth={1.6}/>
               }
             </div>
             <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:52,fontWeight:400,color:T.text,marginBottom:8,lineHeight:1,letterSpacing:1}}>You did it, {userName}!</div>
@@ -1686,8 +2109,19 @@ export default function JustGo() {
               </div>
             )}
             <div style={{color:T.sub,fontSize:15,marginBottom:16,lineHeight:1.7}}>Task complete.<br/>Keep going or call it a win.</div>
+            {lastSessionMins>0&&(
+              <div style={{background:darkMode?"#1A2818":"#EFF8EC",border:`1.5px solid ${darkMode?"#2A4228":"#B8DFB0"}`,borderRadius:16,padding:"12px 20px",marginBottom:14,display:"flex",alignItems:"center",gap:12}}>
+                <div style={{fontSize:22}}>⚡</div>
+                <div>
+                  <div style={{fontSize:15,fontWeight:700,color:darkMode?"#8BC88B":"#2A6A24"}}>
+                    +{lastSessionMins} min of focus time
+                  </div>
+                  <div style={{fontSize:12,color:darkMode?"#6BAA60":"#4A8A44",marginTop:2}}>logged to your stats</div>
+                </div>
+              </div>
+            )}
             {streak.current>1&&(
-              <div style={{background:"#FF6B35",color:"white",borderRadius:100,padding:"9px 20px",marginBottom:14,fontSize:13,fontWeight:700,display:"inline-flex",alignItems:"center",gap:7}}>
+              <div style={{background:"#12c6ff",color:"#000",borderRadius:100,padding:"9px 20px",marginBottom:14,fontSize:13,fontWeight:700,display:"inline-flex",alignItems:"center",gap:7}}>
                 <Icon name="fire" size={14} color="white" strokeWidth={2}/> {streak.current} day streak!
               </div>
             )}
@@ -1695,15 +2129,25 @@ export default function JustGo() {
               {doneMessage}
             </div>
             {!showFrictionLog?(
-              <button onClick={()=>setShowFrictionLog(true)} style={{background:"none",border:`1.5px dashed ${T.border}`,borderRadius:14,padding:"11px 20px",cursor:"pointer",fontSize:13,color:T.sub,marginBottom:20,width:"100%"}}>
-                What almost stopped you? (optional)
-              </button>
+              frictionAnswer.trim()?(
+                <div style={{background:darkMode?"#1a2818":"#eff8ec",border:`1px solid ${darkMode?"#2a4228":"#b8dfb0"}`,borderRadius:14,padding:"12px 16px",marginBottom:20,display:"flex",alignItems:"center",gap:10}}>
+                  <Icon name="check" size={14} color="#4CAF50" strokeWidth={2.5}/>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:11,color:"#4CAF50",fontWeight:700,marginBottom:2}}>Saved</div>
+                    <div style={{fontSize:12,color:darkMode?"#7abb70":"#3a6a34",fontStyle:"italic"}}>"{frictionAnswer}"</div>
+                  </div>
+                </div>
+              ):(
+                <button onClick={()=>setShowFrictionLog(true)} style={{background:"none",border:`1.5px dashed ${T.border}`,borderRadius:14,padding:"11px 20px",cursor:"pointer",fontSize:13,color:T.sub,marginBottom:20,width:"100%"}}>
+                  What almost stopped you? (optional)
+                </button>
+              )
             ):(
               <div style={{...card({marginBottom:20,textAlign:"left"})}}>
                 <div style={{fontSize:12,color:T.sub,fontWeight:600,marginBottom:8}}>What almost stopped you from starting?</div>
-                <input placeholder="e.g. I kept checking my phone first…" value={frictionAnswer} onChange={e=>setFrictionAnswer(e.target.value)} style={{borderRadius:12,marginBottom:8}}/>
+                <input autoFocus placeholder="e.g. I kept checking my phone first…" value={frictionAnswer} onChange={e=>setFrictionAnswer(e.target.value)} onKeyDown={e=>e.key==="Enter"&&frictionAnswer.trim()&&(()=>{setFrictionLog(prev=>[...prev,{text:frictionAnswer.trim(),date:todayStr(),task:todayTask?.text||""}]);setShowFrictionLog(false);buddy("Self-awareness is the first step. You're building it.");})()}  style={{borderRadius:12,marginBottom:8}}/>
                 <button style={btnP({width:"100%",justifyContent:"center",fontSize:13,padding:"10px"})} onClick={()=>{
-                  if(frictionAnswer.trim()){setFrictionLog(prev=>[...prev,{text:frictionAnswer.trim(),date:todayStr(),task:todayTask?.text||""}]);setFrictionAnswer("");}
+                  if(frictionAnswer.trim()){setFrictionLog(prev=>[...prev,{text:frictionAnswer.trim(),date:todayStr(),task:todayTask?.text||""}]);}
                   setShowFrictionLog(false);
                   buddy("Self-awareness is the first step. You're building it.");
                 }}>Save & continue</button>
@@ -1716,6 +2160,47 @@ export default function JustGo() {
           </div>
         )}
       </div>
+
+      {/* Level path modal */}
+      {showLevelModal&&(
+        <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.55)",zIndex:400,display:"flex",alignItems:"flex-end"}} onClick={()=>setShowLevelModal(false)}>
+          <div style={{background:T.card,borderRadius:"24px 24px 0 0",width:"100%",maxHeight:"80vh",overflowY:"auto",padding:"24px 20px 40px"}} onClick={e=>e.stopPropagation()}>
+            <div style={{width:36,height:4,background:T.border,borderRadius:2,margin:"0 auto 20px"}}/>
+            <div style={{fontSize:16,fontWeight:700,color:T.text,marginBottom:4}}>All Levels</div>
+            <div style={{fontSize:12,color:T.muted,marginBottom:20}}>Complete tasks and log focus time to earn XP and level up.</div>
+            <div style={{display:"flex",flexDirection:"column",gap:0}}>
+              {XP_LEVELS.map((l,i)=>{
+                const isCurrent=l.level===currentLevelObj.level;
+                const isPast=l.level<currentLevelObj.level;
+                const isNext=l.level===currentLevelObj.level+1;
+                return(
+                  <div key={l.level} style={{display:"flex",alignItems:"center",gap:14,padding:"12px 0",borderBottom:i<9?`1px solid ${T.border}`:"none",opacity:!isPast&&!isCurrent&&!isNext?.6:1}}>
+                    <div style={{width:40,height:40,borderRadius:"50%",background:isCurrent?"#12c6ff":isPast?(darkMode?"#1a2a1a":"#e8f8e8"):T.border,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,border:isCurrent?"2px solid #12c6ff":isPast?"2px solid #4CAF50":"none"}}>
+                      {l.badge
+                        ? <span style={{fontSize:18}}>{l.badge}</span>
+                        : <span style={{fontFamily:"'Nunito',sans-serif",fontSize:14,fontWeight:900,color:isCurrent?"#000":isPast?"#2a7a2a":T.muted}}>{l.level}</span>
+                      }
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8}}>
+                        <span style={{fontSize:14,fontWeight:700,color:isCurrent?"#12c6ff":T.text}}>{l.name}</span>
+                        {isCurrent&&<span style={{background:"#12c6ff",color:"#000",fontSize:9,fontWeight:700,borderRadius:20,padding:"2px 8px",letterSpacing:.5}}>YOU</span>}
+                        {isPast&&<span style={{background:darkMode?"#1a2a1a":"#e8f8e8",color:"#2a7a2a",fontSize:9,fontWeight:700,borderRadius:20,padding:"2px 8px"}}>✓ done</span>}
+                      </div>
+                      <div style={{fontSize:11,color:T.muted,marginTop:2}}>
+                        {l.xp===0?"Starting level":`${l.xp.toLocaleString()} XP to unlock`}
+                        {isCurrent&&nextLevelObj&&<span style={{color:"#12c6ff"}}> · {(nextLevelObj.xp-totalXP).toLocaleString()} XP to go</span>}
+                      </div>
+                    </div>
+                    <div style={{fontSize:11,fontWeight:700,color:isPast?"#4CAF50":isCurrent?"#12c6ff":T.muted}}>{l.level}/10</div>
+                  </div>
+                );
+              })}
+            </div>
+            <button style={{...btnP({width:"100%",justifyContent:"center",marginTop:20}),background:T.text,color:T.bg}} onClick={()=>setShowLevelModal(false)}>Close</button>
+          </div>
+        </div>
+      )}
 
       {screen==="main"&&tab!=="settings"&&(
         <div style={{position:"fixed",bottom:0,left:0,right:0,background:T.tabbar,borderTop:`1.5px solid ${T.tabborder}`,display:"flex",zIndex:100,transition:"background .3s"}}>
